@@ -49,6 +49,14 @@
     .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin: 10px 0 16px; text-align: left; }
     .stats span { color: var(--muted); } .stats b { text-align: right; }
     .new { color: #2fb344; font-weight: 900; }
+    #pause .panel { width: min(960px, 100%); }                               /* Pause-Menue groesser (Nicolas 2026-12-10) */
+    #pause h2 { font-size: 1.8rem; }
+    #pause .btn { font-size: 1.1rem; padding: 12px 22px; }
+    #p-cplist { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; margin-top: 6px; }
+    #pause .btn.cpbtn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 6px; margin: 0; font-size: 1.15rem; }
+    .cpbtn img { width: 46px; height: 46px; display: inline-block; background: rgba(255,255,255,.88); border-radius: 10px; margin: 1px; }
+    .cpbtn span { display: flex; gap: 4px; justify-content: center; min-height: 48px; }
+    .btn svg { width: 18px; height: 18px; vertical-align: -3px; margin-right: 4px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
     footer { margin-top: 10px; padding-top: 10px; border-top: 2px dashed var(--border); font-size: .82rem; color: var(--muted); text-align: center; }
     footer a { color: var(--accent); }
 
@@ -97,6 +105,7 @@
       <button data-k="respawn" aria-label="Respawn">↺</button>
     </div>
     <div class="grp">
+      <button data-k="sprint">Sprint</button>
       <button data-k="flip">Spezial</button>
       <button data-k="down">Rutschen</button>
       <button data-k="jump" class="big">Springen</button>
@@ -113,7 +122,8 @@
         <li><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> <b>laufen</b></li>
         <li><kbd>Leertaste</kbd> / <kbd>W</kbd> / <kbd>↑</kbd> <b>springen</b>, an der Wand: Wandsprung</li>
         <li><kbd>S</kbd> / <kbd>↓</kbd> <b>rutschen</b>, ducken, vor harter Landung: abrollen</li>
-        <li><kbd>Q</kbd> <b>Spezial</b>: in der Luft Salto (auch <kbd>F</kbd>/<kbd>Shift</kbd>), unter Wasser mit Taucherflossen schnell schwimmen</li>
+        <li><kbd>Shift</kbd> <b>sprinten</b>, unter Wasser mit Taucherflossen schnell schwimmen</li>
+        <li><kbd>Q</kbd> <b>Spezial</b>: in der Luft Salto (auch <kbd>F</kbd>)</li>
         <li>Kanten greifst du automatisch und bleibst hängen: <kbd>↑</kbd> hochziehen, <kbd>↓</kbd> loslassen. Kleine Stufen nimmst du im Lauf</li>
         <li><kbd>R</kbd> / ↺ Respawn am Checkpoint, <kbd>Esc</kbd> Pause</li>
         <li><b>Items</b> (Taucherausrüstung, Sprungschuhe) gelten bis zum Levelende, auch nach dem Respawn</li>
@@ -128,7 +138,7 @@
       <button class="btn" id="p-go">Weiter</button>
       <button class="btn ghost" id="p-cp">Zum Checkpoint</button>
       <button class="btn ghost" id="p-restart">Neustart</button>
-      <button class="btn ghost" id="p-menu">Levels</button>
+      <button class="btn ghost" id="p-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Levels</button>
       <div id="p-cps" hidden><p class="lead" style="margin:12px 0 4px">Testlevel: zum Checkpoint springen (Tasten 1–9)</p><div id="p-cplist"></div></div>
     </div>
   </div>
@@ -145,7 +155,7 @@
       <p id="r-new" class="new" hidden>Neue Bestzeit!</p>
       <button class="btn" id="r-next">Nächstes Level</button>
       <button class="btn ghost" id="r-again">Nochmal</button>
-      <button class="btn ghost" id="r-menu">Levels</button>
+      <button class="btn ghost" id="r-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Levels</button>
     </div>
   </div>
 
@@ -259,7 +269,7 @@ const LEVELS = [
   { id: "test", name: "Testlevel", theme: "island", test: true, segs: ["start",
     ["flat", H("Laufen: A/D oder ←/→", "Laufen: ◀ ▶")], ["gap3", H("Springen: Leertaste/W/↑ (länger halten = höher)", "Springen: Springen-Knopf (länger halten = höher)")],
     ["step", H("Kleine Stufe: im Lauf automatisch drüber", "Kleine Stufe: im Lauf automatisch drüber")], ["step2", H("Hohe Stufe: springen", "Hohe Stufe: springen")],
-    ["slide", H("Rutschen: S/↓ im Lauf, ohne Tempo kriechen", "Rutschen: Rutschen-Knopf im Lauf")], ["flat", H("Salto: in der Luft Q halten (Spezial, auch F/Shift), gerade landen", "Salto: in der Luft Spezial halten, gerade landen")], "gap3",
+    ["slide", H("Rutschen: S/↓ im Lauf, ohne Tempo kriechen", "Rutschen: Rutschen-Knopf im Lauf")], ["flat", H("Salto: in der Luft Q halten (Spezial, auch F), gerade landen. Shift = sprinten", "Salto: in der Luft Spezial halten, gerade landen")], "gap3",
 
     ["spikes3", H("Stacheln: Berührung = Sturz, zurück zum Checkpoint", "Stacheln: Berührung = Sturz, zurück zum Checkpoint")], ["checkpoint", H("Checkpoint: hier geht es nach einem Sturz weiter. R/↺ = Respawn", "Checkpoint: hier geht es nach einem Sturz weiter. ↺ = Respawn")],
     ["wallclimb", H("Kante greifen: gegen die Wand springen, du bleibst hängen. ↑ hochziehen, ↓ loslassen", "Kante greifen: gegen die Wand springen, du bleibst hängen. Springen = hoch, Rutschen = loslassen")], ["flat", H("Abrollen: vor harter Landung S/↓ drücken", "Abrollen: vor harter Landung Rutschen drücken")], "flat",
@@ -278,17 +288,18 @@ const LEVELS = [
     ["torch", H("Item Taschenlampe: leuchtet in Blickrichtung", "Item Taschenlampe: leuchtet in Blickrichtung")],
     ["cavegold", H("Goldene Tür: dagegen laufen, sie klappt auf. Dahinter eine dunkle Höhle", "Goldene Tür: dagegen laufen, sie klappt auf. Dahinter eine dunkle Höhle")], "flat",
     ["caveblue", H("Blaue Tür: der blaue Schlüssel von vorhin", "Blaue Tür: der blaue Schlüssel von vorhin")], "flat", "dropzone",
+    "checkpoint",                                                            // Checkpoint direkt vor dem Ziel (zum Testen)
     ["finish", H("Ziel: Zeit, Sterne, Style. Items sind danach weg", "Ziel: Zeit, Sterne, Style. Items sind danach weg")]] },
   // Unterwasser-Testlevel (Nicolas 2026-12-10: auch grosse Levels komplett unter Wasser): ab Reihe 1 geflutet, Start mit Taucherausruestung
   // Unterwasser-Testlevel (Nicolas 2026-12-10: auch grosse Levels komplett unter Wasser, ohne Sprunghuerden): ganz geflutet, oben Decke, Start mit Taucherausruestung
   { id: "testuw", name: "Testlevel Unterwasser", theme: "deep", test: true, water: 0, items: ["dive"], segs: ["start",
     ["flat", H("Unter Wasser: Pfeile in alle Richtungen, ohne Taste bleibst du stehen", "Unter Wasser: ◀ ▶, Springen = hoch, Rutschen = runter")],
-    ["fins", H("Item Taucherflossen: Q halten = schnell schwimmen", "Item Taucherflossen: Spezial halten = schnell schwimmen")],
+    ["fins", H("Item Taucherflossen: Shift halten = schnell schwimmen", "Item Taucherflossen: Sprint halten = schnell schwimmen")],
     ["uwtunnel", H("Felsdurchgänge: erst unten durch, dann oben", "Felsdurchgänge: erst unten durch, dann oben")], "flat",
     ["uwmines", H("Minenfeld: zwischen den Fässern durchschlängeln", "Minenfeld: zwischen den Fässern durchschlängeln")], "flat", "checkpoint",
     ["uwgate", H("Tor zu: der Hebel liegt am Grund", "Tor zu: der Hebel liegt am Grund")], "flat",
     ["keygold", H("Schlüssel holen", "Schlüssel holen")], "torch",
-    ["uwcave", H("Dunkle Unterwasserhöhle – mit Lampe", "Dunkle Unterwasserhöhle – mit Lampe")], "flat", "finish"] },
+    ["uwcave", H("Dunkle Unterwasserhöhle – mit Lampe", "Dunkle Unterwasserhöhle – mit Lampe")], "flat", "checkpoint", "finish"] },
   { id: "l1", name: "Erste Schritte", theme: "day", segs: ["start", ["flat", H("A/D oder ←/→: laufen", "◀ ▶: laufen")], ["gap2", H("Leertaste, W oder ↑: springen", "Springen-Knopf: springen")], "gap3", "flat",
     ["step", H("Kleine Kanten nimmst du im Lauf automatisch", "Kleine Kanten nimmst du im Lauf automatisch")], ["step2", H("Höhere Kanten: springen", "Höhere Kanten: springen")], "checkpoint",
     ["slide", H("S oder ↓ im Lauf: unten durchrutschen", "Rutschen-Knopf im Lauf: unten durchrutschen")], ["flat", H("In der Luft F halten: Salto – gerade landen!", "In der Luft Salto halten – gerade landen!")], "gap4",
@@ -322,15 +333,21 @@ function randomDef() {
 }
 
 function buildLevel(def) {
-  const rows = Array.from({ length: ROWS }, () => ""), hints = [], segOf = [], dark = [];
-  for (const [si, item] of def.segs.entries()) {
+  const rows = Array.from({ length: ROWS }, () => ""), hints = [], segOf = [], dark = [], segPos = [];
+  let segList = def.segs;
+  if (def.test) { segList = []; for (const it of def.segs) { const hinted = Array.isArray(it) && it[0] !== "finish" || it === "finish" || (Array.isArray(it) && it[0] === "finish");   // Nicolas 2026-12-10: pro Mechanik ein Checkpoint
+      const last = segList[segList.length - 1], lastName = Array.isArray(last) ? last[0] : last;
+      if (hinted && segList.length > 1 && lastName !== "checkpoint" && lastName !== "start") segList.push("checkpoint");
+      if (!(it === "checkpoint" && (lastName === "checkpoint"))) segList.push(it); } }
+  for (const [si, item] of segList.entries()) {
     const [name, hint] = Array.isArray(item) ? item : [item], s = SEG[name];
     if (s.dark) dark.push([rows[0].length + s.dark[0], rows[0].length + s.dark[1]]);
+    segPos.push({ name, x0: rows[0].length * T, x1: (rows[0].length + s[0].length) * T });
     for (let k = 0; k < s[0].length; k++) segOf.push(si);
     if (hint) hints.push({ x: rows[0].length * T, text: def.test ? hint.map(t => (hints.length + 1) + " " + t) : hint, shown: false });   // Testlevel: automatisch nummeriert
     for (let r = 0; r < ROWS; r++) rows[r] += s[r];
   }
-  const L = { def, name: def.name, theme: def.theme, W: rows[0].length, grid: rows.map(s => s.split("")), cps: [], stars: [], items: [], levers: [], tnt: [], crates: [], drops: [], splats: [], dark, segOf, hints, spawn: null, finish: null, bounce: new Map(), opened: [] };
+  const L = { def, name: def.name, theme: def.theme, W: rows[0].length, grid: rows.map(s => s.split("")), cps: [], stars: [], items: [], levers: [], tnt: [], crates: [], drops: [], splats: [], dark, segOf, segPos, hints, spawn: null, finish: null, bounce: new Map(), opened: [] };
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < L.W; c++) {
     const ch = L.grid[r][c], x = c * T + T / 2;
     if (ch === "S") L.spawn = { x, y: (r + 1) * T };
@@ -394,7 +411,7 @@ const cam = { x: 0, y: 0 };
 const game = { mode: "menu", idx: 0, time: 0, started: false, done: false, deaths: 0, style: 0, doneT: 0, cp: null, items: new Set() };   // items: gelten bis Levelende, bleiben beim Respawn
 const P = { x: 0, y: 0, vx: 0, vy: 0, h: STAND, face: 1, ground: false, state: "norm", t: 0, spin: 0, spinning: false, jbuf: 0, dbuf: 0, coyote: 0, lock: 0, wall: 0,
   jcut: false, bounced: false, phase: 0, anim: null, pose: null, alpha: 1, dj: false, exitT: 0, pushing: 0, w: PW, hang: null, sd: null };
-const parts = [], floats = [];
+const parts = [], floats = [], gibs = [];
 const touch = matchMedia("(pointer: coarse)").matches;
 
 // ---------- Eingabe ----------
@@ -404,7 +421,8 @@ const K = {
   right: () => keys.has("ArrowRight") || keys.has("KeyD") || vkeys.has("right"),
   jump: () => keys.has("Space") || keys.has("ArrowUp") || keys.has("KeyW") || vkeys.has("jump"),
   down: () => keys.has("ArrowDown") || keys.has("KeyS") || vkeys.has("down"),
-  flip: () => keys.has("KeyQ") || keys.has("KeyF") || keys.has("ShiftLeft") || keys.has("ShiftRight") || keys.has("KeyK") || vkeys.has("flip"),
+  flip: () => keys.has("KeyQ") || keys.has("KeyF") || keys.has("KeyK") || vkeys.has("flip"),
+  sprint: () => keys.has("ShiftLeft") || keys.has("ShiftRight") || vkeys.has("sprint"),   // Shift: sprinten, mit Flossen schnell schwimmen (Nicolas 2026-12-10)
 };
 const GAMEKEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space", "KeyA", "KeyD", "KeyW", "KeyS", "KeyF", "KeyQ", "KeyK", "ShiftLeft", "ShiftRight"];
 function press(k) { if (k === "respawn") return manualRespawn(); if (k === "jump") P.jbuf = 0.13; if (k === "down") P.dbuf = 0.25; if (game.mode === "play" && !game.started && k !== "flip") game.started = true; }
@@ -544,6 +562,16 @@ function step(dt) {
   if (p.state === "dead") { p.t -= dt; if (p.t <= 0) respawn(); return; }
   if (p.anim) { animStep(dt); return; }
   if (game.started && !game.done) game.time += dt;
+  // Siegesfeier (Nicolas 2026-12-10): im Ziel abbremsen, Arme hoch, dann zufaellig Moonwalk, Rueckwaertssalto, Spagat oder Tanz
+  if (game.done) {
+    if (!game.cele && p.ground && p.state === "norm" && Math.abs(p.vx) < 20) { game.cele = { kind: ["moon", "flip", "split", "dance"][Math.floor(Math.random() * 4)], t: 0 }; game.doneT = Math.max(game.doneT, 3.3); }
+    const c = game.cele;
+    if (c) { c.t += dt;
+      if (c.kind === "moon" && c.t > 0.9 && c.t < 2.9) { p.face = -1; p.x += 42 * dt; }               // Moonwalk nach rechts: Blick nach links, gleitet rueckwaerts nach rechts
+      if (c.kind === "flip" && c.t > 0.9 && !c.jumped && p.ground) { c.jumped = true; p.vy = -JUMP; p.ground = false; p.jcut = true; c.spin = 0; }   // jcut: voller Sprung, nicht abgekuerzt
+      if (c.kind === "flip" && c.jumped && !c.landed) { c.spin = Math.min(TAU, (c.spin || 0) + dt * 11.5); if (p.ground && c.t > 1.1) c.landed = true; }
+    }
+  }
   let dir = game.done ? 0 : (K.right() ? 1 : 0) - (K.left() ? 1 : 0);
   if (p.lock > 0) { p.lock -= dt; dir = 0; }
   if (p.jbuf > 0) p.jbuf -= dt;
@@ -577,7 +605,7 @@ function step(dt) {
   const onIce = p.ground && iceUnder().length > 0; if (p.ground) p.iceRun = onIce;
   if (p.state === "norm") {
     if (dir) {
-      const acc = p.ground ? (onIce ? ICE_ACC : ACC) : AIRACC, vmax = onIce || p.iceRun ? ICE_RUN : RUN;   // Eis: traege, aber schneller; Schwung bleibt im Sprung
+      const acc = p.ground ? (onIce ? ICE_ACC : ACC) : AIRACC, vmax = (onIce || p.iceRun ? ICE_RUN : RUN) * (K.sprint() && !game.done ? 1.35 : 1);   // Shift: sprinten   // Eis: traege, aber schneller; Schwung bleibt im Sprung
       if (p.vx * dir < vmax) p.vx = Math.min(vmax, p.vx * dir + acc * dt) * dir;
       else p.vx -= Math.sign(p.vx) * Math.min(Math.abs(p.vx) - vmax, (p.ground ? (onIce ? 300 : 1800) : 200) * dt);
       p.face = dir;
@@ -594,7 +622,7 @@ function step(dt) {
       if (p.state !== "norm") { if (p.state === "slide") p.vx += Math.sign(p.vx) * 20; setState("norm", STAND); }
       dust(4, 50);
     } else if (!p.ground && p.state === "norm") {
-      const w = wallSide(dir || p.face);
+      const w = waterAt(p.x, p.y - 4) ? 0 : wallSide(dir || p.face);           // kein Wandsprung, solange die Fuesse im Wasser sind (an der Oberflaeche)
       if (w) { p.vx = -w * WJX; p.vy = -WJY; p.face = -w; p.lock = 0.15; p.jbuf = 0; p.jcut = false; p.spin = 0; p.spinning = false; p.dj = false; addStyle(10); float("Wandsprung +10"); }
       else if (game.items.has("shoes") && !p.dj) { p.vy = -JUMP * 0.95; p.dj = true; p.jbuf = 0; p.jcut = false; p.bounced = false; dust(8, 70, "#a9e34b"); float("Doppelsprung", "#a9e34b"); }
     }
@@ -659,6 +687,9 @@ function waterStep(dt, dir, wet) {
   }
   const head = waterAt(p.x, p.y - p.h + 3);
   if (p.state === "sink") {
+    // durchs Eis gebrochen o. ae. (Nicolas 2026-12-10): solange der Kopf nicht zu tief ist, an der Kante festhalten und hochziehen (zur Kante oder hoch druecken)
+    const gd = dir || (K.jump() ? p.face : 0);
+    if (gd) { p.state = "norm"; if (tryGrab(gd)) return true; p.state = "sink"; }
     p.vx *= Math.max(0, 1 - dt * 3); p.vy += (70 - p.vy) * Math.min(1, dt * 3);
     if (head) { p.t += dt; if (Math.random() < 0.2) parts.push({ x: p.x, y: p.y - p.h, vx: 0, vy: -60, t: 0.4, s: 3, col: "rgba(220,250,255,.8)" }); }
     if (p.t > 0.8) { if (!game.sinkTip) { game.sinkTip = true; toast("Ohne Taucherausrüstung kannst du nicht schwimmen", 3000); } die(); return true; }
@@ -669,8 +700,8 @@ function waterStep(dt, dir, wet) {
       if (setBox(...SWIMBOX[kind])) { p.sd = [hx, hy]; if (ix) p.face = ix; }
     }
     const k = Math.min(1, dt * (n ? 4 : 10));                                   // ohne Taste schnell stehen bleiben
-    const fast = K.flip() && game.items.has("fins");                           // Spezial Q: mit Taucherflossen schnell schwimmen
-    if (K.flip() && !game.items.has("fins") && !game.finTip) { game.finTip = true; toast("Schnell schwimmen geht nur mit Taucherflossen"); }
+    const fast = K.sprint() && game.items.has("fins");                         // Shift: mit Taucherflossen schnell schwimmen
+    if (K.sprint() && !game.items.has("fins") && !game.finTip) { game.finTip = true; toast("Schnell schwimmen geht nur mit Taucherflossen"); }
     const sp = fast ? 270 : 140; p.fast = fast && n > 0;
     p.vx += ((n ? ix / n : 0) * sp - p.vx) * k; p.vy += ((n ? iy / n : 0) * sp - p.vy) * k;
     if (!head) {
@@ -733,7 +764,9 @@ function tryGrab(d) {
     const x1 = c * T + (d > 0 ? PW / 2 + 1 : T - PW / 2 - 1);
     if (!boxFree(x1, edge, STAND)) continue;
     // Kantenhaengen (Nicolas 2026-12-10): festhalten, ohne Taste bleibt man haengen; hoch = hochziehen, runter oder weg von der Wand = loslassen
-    p.hang = { x1, edge, d, wx: d > 0 ? c * T : (c + 1) * T }; p.y = edge + STAND + 4;   // Kopf knapp unter der Kante
+    let hy = edge + STAND + 4; while (hy > p.y && !boxFree(p.x, hy, STAND)) hy -= 1;   // Zufallstest: in flacher Grube lag die Haengeposition im Boden
+    if (!boxFree(p.x, hy, STAND)) continue;
+    p.hang = { x1, edge, d, wx: d > 0 ? c * T : (c + 1) * T }; p.y = hy;   // Kopf knapp unter der Kante
     p.vx = 0; p.vy = 0; p.face = d; p.state = "hang"; p.spin = 0; p.spinning = false; p.jbuf = 0;
     return true;
   }
@@ -811,10 +844,16 @@ function die() {
     parts.push({ x: cx + (Math.random() - 0.5) * 14, y: cy + (Math.random() - 0.5) * 20, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (wet ? 0 : 140), t: wet ? 1.2 + Math.random() * 0.8 : 1.4, s: wet ? 6 + Math.random() * 8 : 2.5 + Math.random() * 3,
       col: ["#8e0f17", "#b3121e", "#d4202c", "#6d0b12"][i % 4], blood: !wet, cloud: wet }); }
   game.flash = 0.35;
-  p.state = "dead"; p.t = 0.7; p.anim = null; p.vx = 0; p.vy = 0;
+  // Figur zerfaellt (Nicolas 2026-12-10: "nicht einfach starr, sondern auseinanderfallen"): Teile fliegen mit Drehung weg und bleiben liegen
+  if (!wet) { const F = FIG, f = p.face, base = p.y, mkG = (kind, dx, dy, len, w, col, col2) => gibs.push({ kind, x: p.x + dx * F * f, y: base + dy * F, vx: (Math.random() - 0.5) * 260 + dx * 6, vy: -120 - Math.random() * 260, a: Math.random() * TAU, va: (Math.random() - 0.5) * 18, len: len * F, w: w * F, col, col2 });
+    gibs.length = 0;
+    mkG("head", 0, -42, 0, 7.8, "#f2c29b", "#6b3f22"); mkG("seg", 0, -27, 12, 11, "#ff8a3d");
+    for (const sd of [-1, 1]) { mkG("seg", sd * 3, -30, 9, 5, "#ff8a3d"); mkG("seg", sd * 4, -22, 9, 4, "#f2c29b"); mkG("seg", sd * 2, -14, 11, 6, "#3b4a6b"); mkG("shoe", sd * 2, -4, 11, 6, "#3b4a6b", game.items.has("shoes") ? "#5fd35f" : "#e8463c"); } }
+  p.state = "dead"; p.t = gibs.length ? 1.1 : 0.7; p.anim = null; p.vx = 0; p.vy = 0;   // zerfallen: etwas laenger zeigen
 }
 function saveCp() { game.snap = { items: [...game.items], got: lvl.items.map(it => it.got), drops: lvl.drops.map(z => [...z.items]) }; }
 function respawn() {
+  gibs.length = 0;                                                            // Koerperteile weg  if (lvl) { lvl.splats.length = 0; for (let i = parts.length - 1; i >= 0; i--) if (parts[i].blood || parts[i].cloud) parts.splice(i, 1); }   // Blut weg beim Respawn
   if (lvl && game.snap) {                                                    // Stand vom Checkpoint: Items in der Hand, aufgehobene Items, Ablagen
     const S = game.snap; game.items = new Set([...S.items, ...(lvl.def.items || [])]);   // Start-Ausruestung geht nie verloren
     lvl.items.forEach((it, i) => it.got = S.got[i]);
@@ -862,7 +901,7 @@ const fmt = t => Math.floor(t / 60) + ":" + (t % 60).toFixed(2).padStart(5, "0")
 function startLevel(i) {
   game.idx = i;
   lvl = buildLevel(i < 0 ? randomDef() : LEVELS[i]);
-  Object.assign(game, { mode: "play", time: 0, started: false, done: false, deaths: 0, style: 0, doneT: 0, cp: null, items: new Set(), sinkTip: false, snap: null });   // Items weg: neues Level
+  Object.assign(game, { mode: "play", time: 0, started: false, done: false, deaths: 0, style: 0, doneT: 0, cp: null, items: new Set(), sinkTip: false, snap: null, cele: null });   // Items weg: neues Level
   for (const k of lvl.def.items || []) game.items.add(k);                     // z. B. Unterwasser-Level: mit Taucherausruestung starten
   respawn(); saveCp(); P.pose = null; parts.length = 0; floats.length = 0; keys.clear(); vkeys.clear();
   cam.x = P.x - viewW * 0.3; cam.y = 0; snapCam = true;
@@ -873,7 +912,20 @@ function pause(on) {
   if (on && game.mode !== "play") return;
   game.mode = on ? "pause" : "play"; $("pause").hidden = !on; keys.clear(); vkeys.clear();
   if (on) { const box = $("p-cplist"); box.innerHTML = ""; $("p-cps").hidden = !lvl.def.test;
-    if (lvl.def.test) lvl.cps.forEach((c, i) => { const b = document.createElement("button"); b.className = "btn ghost"; b.textContent = i + 1; b.style.minWidth = "44px"; b.onclick = () => teleportCp(i); box.appendChild(b); }); }
+    // Knoepfe mit Inhalt des Abschnitts (Nicolas 2026-12-10): Stichworte aus den Hinweisen und Items als Bildchen
+    if (lvl.def.test) lvl.cps.forEach((c, i) => {
+      const x1 = i + 1 < lvl.cps.length ? lvl.cps[i + 1].x : lvl.finish.x + T;
+      const HINTMECH = [["Laufen", "run"], ["Springen", "jump"], ["Salto", "salto"], ["Abrollen", "roll"], ["Unter Wasser", "wave"], ["Ablage", "drop"], ["Checkpoint", "cpflag"], ["Rutschen", "slide"], ["Stacheln", "spikes"]];
+      const MECH = { gap2: "jump", gap3: "jump", gap4: "jump", step: "step", step2: "step", slide: "slide", spikes3: "spikes", spikes5: "spikes", oneway: "plank", trampoline: "tramp", dropzone: "drop", bigjump: "jump", crateclimb: "crate", cratepit: "crate", icelake: "ice", gatelever: "lever", watergate: "lever", uwgate: "lever", tntfield: "tnt", tntpool: "tnt", uwmines: "tnt",
+        wallclimb: "wall", walljump: "wall", walljump2: "wall", highwall: "wall", lake: "wave", tunnelwater: "wave", uwtunnel: "wave", finish: "flag", cavegold: "cave", caveblue: "cave", uwcave: "cave" };
+      const items = [...new Set(lvl.items.filter(it => it.x >= c.x && it.x < x1).map(it => it.kind))];
+      const hm = lvl.hints.filter(h => h.x >= c.x - T && h.x < x1).map(h => (HINTMECH.find(([w]) => h.text[0].replace(/^\d+ /, "").startsWith(w)) || [])[1]).filter(Boolean);
+      const mech = [...new Set([...hm, ...lvl.segPos.filter(q => q.x0 >= c.x - T && q.x0 < x1 && MECH[q.name]).map(q => MECH[q.name])])];   // Stichwort aus dem Hinweis zuerst
+      const icons = (items.length ? items : mech.length ? mech.slice(0, 1) : []).slice(0, 2);   // ein Icon je Mechanik, Items statt Mechanik
+      const b = document.createElement("button"); b.className = "btn ghost cpbtn"; b.onclick = () => teleportCp(i);
+      b.title = "Checkpoint " + (i + 1);
+      b.innerHTML = `<b>${i + 1}</b><span>${icons.map(k => `<img src="${itemPic(k)}" alt="">`).join("")}</span>`;
+      box.appendChild(b); }); }
 }
 function showMenu() {
   game.mode = "menu"; $("menu").hidden = false; $("pause").hidden = $("result").hidden = true; $("hud").hidden = $("touch").hidden = true;
@@ -890,7 +942,7 @@ function showMenu() {
   if (!lvl) { lvl = buildLevel(LEVELS[0]); respawn(); cam.x = 0; }
 }
 function finish() {
-  game.done = true; game.doneT = 1.3;
+  game.done = true; game.doneT = 4.2; game.cele = null;                    // Ergebnis erst nach der Siegesfeier
   for (let i = 0; i < 30; i++) parts.push({ x: lvl.finish.x, y: lvl.finish.y - 60, vx: (Math.random() - 0.5) * 400, vy: -Math.random() * 400, t: 1, s: 3, col: ["#ffd43b", "#74c0fc", "#ff6b6b", "#a9e34b"][i % 4] });
 }
 function showResult() {
@@ -934,11 +986,33 @@ function resize() {
 }
 addEventListener("resize", resize);
 
+let camAnchor = null;
 function updateCam(dt) {
   const tx = P.x + P.face * T * 2 - viewW * 0.45, maxX = lvl.W * T - viewW;
-  const ty = viewH >= ROWS * T ? ROWS * T - viewH : Math.max(-T * 2, Math.min(ROWS * T - viewH, P.y - P.h / 2 - viewH * 0.55));
+  // Kamera in der Hoehe (Nicolas 2026-12-10: bei jedem Sprung bewegte sich das ganze Bild): folgt der Hoehe, auf der die Figur zuletzt stand;
+  // im Sprung nur, wenn sie fast aus dem Bild geht. Schwimmen, Haengen, Klettern: direkt folgen
+  if (P.ground || snapCam || "swim sink hang climb dead".includes(P.state) || camAnchor === null) camAnchor = P.y;
+  // Weniger Boden zeigen (Nicolas 2026-12-10): Fuesse bei ca. 80 % der Bildhoehe. Gibt es in der Naehe etwas unter der Bodenhoehe
+  // (Wasserbecken, Grube mit Boden), faehrt die Kamera weich so weit runter, dass man es sieht, je naeher desto mehr
+  let want = camAnchor - viewH * 0.8;
+  if (lvl.def.water === undefined) {
+    const ar = Math.round(camAnchor / T); let extra = 0;
+    for (let c = Math.floor(P.x / T) - 7; c <= Math.floor(P.x / T) + 9; c++) {
+      if (c < 0 || c >= lvl.W) continue;
+      let deep = -1, floor = false;
+      for (let r = ar; r < ROWS; r++) { if (solid(c, r)) { if (deep >= 0) { floor = true; break; } } else deep = r; }
+      if (deep < 0 || !floor) continue;                                       // nichts darunter oder bodenloser Abgrund
+      const need = (deep + 1) * T + 10 - (want + viewH), dist = Math.abs(c * T + 16 - P.x), w0 = Math.max(0, Math.min(1, 1 - (dist - 2 * T) / (6 * T))), w = w0 * w0 * (3 - 2 * w0);
+      extra = Math.max(extra, need * w);
+    }
+    want += Math.max(0, extra);
+  }
+  const top = P.y - P.h, lo = want + viewH * 0.12, hi = want + viewH * 0.9;
+  if (top < lo) want -= lo - top; if (P.y > hi) want += P.y - hi;             // fast aus dem Bild: mitgehen
+  const ty = viewH >= ROWS * T ? ROWS * T - viewH : Math.max(-T * 2, Math.min(ROWS * T - viewH, want));
   const k = snapCam ? 1 : Math.min(1, dt * 5);
   cam.x += (Math.max(0, Math.min(maxX, tx)) - cam.x) * k; cam.y += (ty - cam.y) * (snapCam ? 1 : Math.min(1, dt * 4)); snapCam = false;
+  if (viewH < ROWS * T) { cam.y = Math.min(cam.y, P.y - P.h - viewH * 0.06); cam.y = Math.max(cam.y, P.y - viewH * 0.96); cam.y = Math.max(-T * 2, Math.min(ROWS * T - viewH, cam.y)); }   // Figur immer ganz im Bild
 }
 const hash = (c, r) => (((c * 73856093) ^ (r * 19349663)) >>> 0);
 
@@ -948,9 +1022,18 @@ function render(dt, now) {
   const g = ctx.createLinearGradient(0, 0, 0, Hh); g.addColorStop(0, th.sky[0]); g.addColorStop(1, th.sky[1]);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh);
   if (lvl.theme === "night") { ctx.fillStyle = "rgba(255,255,255,.7)"; for (let i = 0; i < 70; i++) { const h = hash(i, 7); ctx.fillRect(((h % 1000) / 1000 * W - cam.x * 0.02 * s + W) % W, (h >> 10 & 1023) / 1023 * Hh * 0.55, 1.5 * dpr, 1.5 * dpr); } }
-  if (th.under) drawSea(W, Hh, s, now);                                      // Unterwasserwelt statt Sonne und Palmen (Nicolas 2026-12-10)
-  else { ctx.fillStyle = th.sun; ctx.beginPath(); ctx.arc(W * 0.78 - cam.x * 0.01 * s, Hh * 0.2, Math.min(W, Hh) * 0.06, 0, TAU); ctx.fill();
-    for (const [i, Ly] of lvl.layers.entries()) (th.nature ? drawNature : drawLayer)(Ly, i ? th.near : th.far, i ? th.nearWin : null, s, W, Hh, th, i, now); }
+  if (th.under) {                                                            // Hintergrund in halber Aufloesung (Leistung), dann hochskaliert
+    const sw = Math.ceil(W / 2), sh = Math.ceil(Hh / 2); if (seaCv.width !== sw || seaCv.height !== sh) { seaCv.width = sw; seaCv.height = sh; seaRay = null; }
+    seaCtx.setTransform(1, 0, 0, 1, 0, 0); seaCtx.clearRect(0, 0, sw, sh); drawSea(sw, sh, s / 2, now, seaCtx);
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(seaCv, 0, 0, W, Hh);
+  }                                      // Unterwasserwelt statt Sonne und Palmen (Nicolas 2026-12-10)
+  else {                                                                     // Sonne, Huegel, Palmen bzw. Haeuser: halbe Aufloesung (Leistung), dann hochskaliert
+    const sw = Math.ceil(W / 2), sh = Math.ceil(Hh / 2); if (seaCv.width !== sw || seaCv.height !== sh) { seaCv.width = sw; seaCv.height = sh; seaRay = null; }
+    const g = seaCtx; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, sw, sh);
+    g.fillStyle = th.sun; g.beginPath(); g.arc(sw * 0.78 - cam.x * 0.01 * s / 2, sh * 0.2, Math.min(sw, sh) * 0.06, 0, TAU); g.fill();
+    for (const [i, Ly] of lvl.layers.entries()) th.nature ? drawNature(Ly, i ? th.near : th.far, null, s / 2, sw, sh, th, i, now, g) : drawLayer(Ly, i ? th.near : th.far, i ? th.nearWin : null, s / 2, sw, sh, th, g);
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(seaCv, 0, 0, W, Hh);
+  }
 
   const sk = shake > 0 ? shake * 14 : 0;
   ctx.setTransform(s, 0, 0, s, (-cam.x + (Math.random() - 0.5) * sk) * s, (-cam.y + (Math.random() - 0.5) * sk) * s);
@@ -970,6 +1053,7 @@ function render(dt, now) {
     ctx.globalAlpha = 1; }
   drawObjects(th, now);
   drawPlayer(th, dt, now);
+  drawGibs();
   drawWater(th, now);
   drawDark(s);
   ctx.setTransform(s, 0, 0, s, -cam.x * s, -cam.y * s);
@@ -981,7 +1065,7 @@ function render(dt, now) {
   ctx.globalAlpha = 1;
   if (game.flash > 0) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "rgba(170,0,0," + (game.flash * 0.9).toFixed(3) + ")"; ctx.fillRect(0, 0, W, Hh); }   // roter Blitz beim Sturz
 }
-function drawLayer(Ly, col, winCol, s, W, Hh, th) {
+function drawLayer(Ly, col, winCol, s, W, Hh, th, ctx) {
   const pw = Ly.period * s, off = ((-cam.x * Ly.f * s) % pw + pw) % pw - pw, base = (12 * T + 30 - cam.y) * s;
   ctx.fillStyle = col;
   for (let k = 0; off + k * pw < W; k++) for (const b of Ly.b) {
@@ -1000,35 +1084,38 @@ function drawLayer(Ly, col, winCol, s, W, Hh, th) {
   }
 }
 // Unterwasserwelt im Hintergrund: Lichtstrahlen, Felsen, Seetang, Korallen, Fische, Blasen (alles mit Parallaxe, nur Bild)
-function drawSea(W, Hh, s, now) {
-  const base = (12 * T + 30 - cam.y) * s, par = f => -cam.x * f * s;
-  ctx.save(); ctx.globalCompositeOperation = "lighter";                     // Lichtstrahlen von oben
+let seaRay = null, seaRayH = 0; const seaCv = document.createElement("canvas"), seaCtx = seaCv.getContext("2d");
+function drawSea(W, Hh, s, now, ctx) {   // ctx: Ziel (halbe Aufloesung)   // Leistung (Zufalls-/Lagtest 2026-12-10: ~6 ms): normales Mischen, Verlauf gemerkt, je Farbe ein Pfad
+  const base = (12 * T + 30 - cam.y) * s, par = f => -cam.x * f * s, k5 = s * 0.5;
+  if (!seaRay || seaRayH !== Hh) { seaRay = ctx.createLinearGradient(0, 0, 0, Hh); seaRay.addColorStop(0, "rgba(170,235,255,.12)"); seaRay.addColorStop(1, "rgba(170,235,255,0)"); seaRayH = Hh; }
+  ctx.fillStyle = seaRay; ctx.beginPath();                                   // Lichtstrahlen
   for (let i = 0; i < 6; i++) { const x = ((i * 310 + par(0.05) + Math.sin(now * 0.3 + i) * 30) % (W + 400) + W + 400) % (W + 400) - 200;
-    const g = ctx.createLinearGradient(0, 0, 0, Hh); g.addColorStop(0, "rgba(160,230,255,.13)"); g.addColorStop(1, "rgba(160,230,255,0)");
-    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 60 * s * 0.3, 0); ctx.lineTo(x + 180 * s * 0.3, Hh); ctx.lineTo(x + 90 * s * 0.3, Hh); ctx.fill(); }
-  ctx.restore();
-  const rnd = mulberry(5), period = 2400;
-  for (const [f, col, h0] of [[0.12, "#16597c", 150], [0.3, "#11496a", 90]]) {   // Felsen
-    const pw = period * f > 0 ? period * s : 1, off = ((par(f)) % pw + pw) % pw - pw; ctx.fillStyle = col;
-    for (let k = 0; off + k * pw < W; k++) for (let i = 0; i < 10; i++) { const x = off + k * pw + (i * 240 + rnd() * 120) * s, w = (120 + rnd() * 160) * s, h = (h0 * 0.6 + rnd() * h0) * s * 0.5;
-      ctx.beginPath(); ctx.ellipse(x, base, w / 2, h, 0, Math.PI, TAU); ctx.fill(); } }
-  const rk = mulberry(9);
-  for (let i = 0; i < 26; i++) {                                              // Seetang und Korallen
-    const f = 0.38, xw = i * 95 + rk() * 60, x = ((xw * s + par(f)) % (period * s) + period * s) % (period * s) - 100, h = (60 + rk() * 110) * s * 0.55, kind = rk();
-    if (x < -150 || x > W + 150) continue;
-    if (kind < 0.6) { ctx.strokeStyle = kind < 0.3 ? "#1f7a5a" : "#2a8c62"; ctx.lineWidth = 5 * s * 0.5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x, base);
-      for (let j = 1; j <= 8; j++) ctx.lineTo(x + Math.sin(now * 1.2 + i + j * 0.6) * j * 1.3 * s * 0.5, base - h * j / 8); ctx.stroke(); }
-    else { ctx.fillStyle = kind < 0.8 ? "#d9637a" : "#e89a4a"; for (let j = 0; j < 4; j++) { ctx.beginPath(); ctx.ellipse(x + (j - 1.5) * 8 * s * 0.5, base - (10 + j % 2 * 8) * s * 0.5, 4 * s * 0.5, (14 + j * 3) * s * 0.5, (j - 1.5) * 0.3, 0, TAU); ctx.fill(); } }
-  }
-  for (let i = 0; i < 7; i++) {                                               // Fische
-    const sp = 18 + i * 7, dir = i % 2 ? 1 : -1, span = W + 300, x = ((dir * now * sp * s * 0.5 + i * 400 + par(0.2)) % span + span) % span - 150, y = Hh * (0.15 + (i * 0.11) % 0.6) + Math.sin(now + i) * 8, sz = (6 + i % 3 * 3) * s * 0.5;
-    ctx.fillStyle = "rgba(8,40,60,.55)"; ctx.beginPath(); ctx.ellipse(x, y, sz * 2, sz, 0, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(x - dir * sz * 1.8, y); ctx.lineTo(x - dir * sz * 3, y - sz); ctx.lineTo(x - dir * sz * 3, y + sz); ctx.fill(); }
-  ctx.fillStyle = "rgba(220,250,255,.35)";                                     // Blasen
-  for (let i = 0; i < 30; i++) { const x = ((i * 137 + par(0.25)) % (W + 40) + W + 40) % (W + 40) - 20, y = Hh - ((now * (20 + i % 5 * 9) * s * 0.5 + i * 97) % (Hh + 40)); ctx.beginPath(); ctx.arc(x + Math.sin(now * 2 + i) * 4, y, (1.5 + i % 3) * s * 0.4, 0, TAU); ctx.fill(); }
+    ctx.moveTo(x, 0); ctx.lineTo(x + 18 * s, 0); ctx.lineTo(x + 54 * s, Hh); ctx.lineTo(x + 27 * s, Hh); ctx.closePath(); }
+  ctx.fill();
+  const period = 2400 * s;
+  for (const [f, col, h0, seed] of [[0.12, "#16597c", 150, 5], [0.3, "#11496a", 90, 6]]) {   // Felsen
+    const rnd = mulberry(seed), off = ((par(f)) % period + period) % period - period; ctx.fillStyle = col; ctx.beginPath();
+    const rocks = []; for (let i = 0; i < 10; i++) rocks.push([(i * 240 + rnd() * 120) * s, (120 + rnd() * 160) * s / 2, (h0 * 0.6 + rnd() * h0) * k5]);
+    for (let k = 0; off + k * period < W + period; k++) for (const [rx, rw, rh] of rocks) { const x = off + k * period + rx; if (x + rw < 0 || x - rw > W) continue; ctx.moveTo(x + rw, base); ctx.ellipse(x, base, rw, rh, 0, 0, Math.PI, true); }
+    ctx.fill(); }
+  const rk = mulberry(9), kelp = [[], []], coral = [[], []];
+  for (let i = 0; i < 26; i++) { const xw = i * 95 + rk() * 60, x = ((xw * s + par(0.38)) % period + period) % period - 100, h = (60 + rk() * 110) * k5 * 1.1, kind = rk();
+    if (x < -150 || x > W + 150) continue; (kind < 0.6 ? kelp : coral)[kind < 0.3 || (kind >= 0.6 && kind < 0.8) ? 0 : 1].push([x, h, i]); }
+  ctx.lineWidth = 2.5 * s; ctx.lineCap = "round";                            // Seetang
+  for (const [j, col] of [[0, "#1f7a5a"], [1, "#2a8c62"]]) { ctx.strokeStyle = col; ctx.beginPath();
+    for (const [x, h, i] of kelp[j]) { ctx.moveTo(x, base); for (let q = 1; q <= 6; q++) ctx.lineTo(x + Math.sin(now * 1.2 + i + q * 0.8) * q * 1.6 * k5, base - h * q / 6); } ctx.stroke(); }
+  for (const [j, col] of [[0, "#d9637a"], [1, "#e89a4a"]]) { ctx.fillStyle = col; ctx.beginPath();   // Korallen
+    for (const [x] of coral[j]) for (let q = 0; q < 4; q++) { const cx = x + (q - 1.5) * 8 * k5, cy = base - (10 + q % 2 * 8) * k5; ctx.moveTo(cx + 4 * k5, cy); ctx.ellipse(cx, cy, 4 * k5, (14 + q * 3) * k5, (q - 1.5) * 0.3, 0, TAU); } ctx.fill(); }
+  ctx.fillStyle = "rgba(8,40,60,.55)"; ctx.beginPath();                       // Fische
+  for (let i = 0; i < 7; i++) { const sp = 18 + i * 7, dir = i % 2 ? 1 : -1, span = W + 300, x = ((dir * now * sp * k5 + i * 400 + par(0.2)) % span + span) % span - 150, y = Hh * (0.15 + (i * 0.11) % 0.6) + Math.sin(now + i) * 8, sz = (6 + i % 3 * 3) * k5;
+    ctx.moveTo(x + sz * 2, y); ctx.ellipse(x, y, sz * 2, sz, 0, 0, TAU); ctx.moveTo(x - dir * sz * 1.8, y); ctx.lineTo(x - dir * sz * 3, y - sz); ctx.lineTo(x - dir * sz * 3, y + sz); ctx.closePath(); }
+  ctx.fill();
+  ctx.fillStyle = "rgba(220,250,255,.35)"; ctx.beginPath();                   // Blasen
+  for (let i = 0; i < 30; i++) { const x = ((i * 137 + par(0.25)) % (W + 40) + W + 40) % (W + 40) - 20 + Math.sin(now * 2 + i) * 4, y = Hh - ((now * (20 + i % 5 * 9) * k5 + i * 97) % (Hh + 40)), r = (1.5 + i % 3) * s * 0.4; ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); }
+  ctx.fill();
 }
 // Insel: Huegel hinten, Palmen vorne
-function drawNature(Ly, col, winCol, s, W, Hh, th, i, now) {
+function drawNature(Ly, col, winCol, s, W, Hh, th, i, now, ctx) {
   const pw = Ly.period * s, off = ((-cam.x * Ly.f * s) % pw + pw) % pw - pw; Hh = (12 * T + 30 - cam.y) * s;
   for (let k = 0; off + k * pw < W; k++) for (const b of Ly.b) {
     const x = off + k * pw + b.x * s, w = b.w * s, h = b.h * s * (i ? 0.75 : 0.6);
@@ -1091,6 +1178,15 @@ function drawTiles(th) {
     }
   }
 }
+function drawGibs() {
+  const O = "#1d1a22";
+  for (const g of gibs) { ctx.save(); ctx.translate(g.x, g.y); ctx.rotate(g.a); ctx.lineCap = "round"; ctx.strokeStyle = O; ctx.lineWidth = 1.8 * FIG;
+    if (g.kind === "head") { ctx.fillStyle = g.col; ctx.beginPath(); ctx.arc(0, 0, g.w, 0, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = g.col2; ctx.beginPath(); ctx.arc(0, -1, g.w, Math.PI * 1.05, Math.PI * 1.95); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(g.w * 0.45, 0, g.w * 0.28, 0, TAU); ctx.fill(); ctx.stroke(); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(g.w * 0.3, -2); ctx.lineTo(g.w * 0.6, 2); ctx.moveTo(g.w * 0.6, -2); ctx.lineTo(g.w * 0.3, 2); ctx.stroke(); }
+    else { ctx.lineWidth = g.w + 3 * FIG; ctx.beginPath(); ctx.moveTo(-g.len / 2, 0); ctx.lineTo(g.len / 2, 0); ctx.stroke(); ctx.strokeStyle = g.col; ctx.lineWidth = g.w; ctx.stroke();
+      if (g.kind === "shoe") { ctx.fillStyle = g.col2; ctx.strokeStyle = O; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(g.len / 2 - 2, -4, 13, 7, 3); ctx.fill(); ctx.stroke(); } }
+    ctx.restore(); }
+}
 function drawWater(th, now) {   // als eine Flaeche (keine Gitterlinien); Wellen nur, wo darueber Luft ist (nicht unter Bloecken)
   const c0 = Math.max(0, Math.floor(cam.x / T) - 1), c1 = Math.min(lvl.W - 1, Math.ceil((cam.x + viewW) / T) + 1);
   ctx.fillStyle = th.water; ctx.beginPath();
@@ -1104,8 +1200,36 @@ function drawWater(th, now) {   // als eine Flaeche (keine Gitterlinien); Wellen
   }
   for (const o of lvl.opened) if (o.t > 0 && o.ch !== "G") { ctx.globalAlpha = o.t * 2; ctx.fillStyle = "#7a4a2a"; ctx.fillRect(o.c * T + (1 - o.t * 2) * 30, o.r * T, T * o.t * 2, T); ctx.globalAlpha = 1; }
 }
+// Item als kleines Bild (fuer die Checkpoint-Knoepfe), einmal erzeugt
+const itemPics = {};
+function itemPic(kind) { if (itemPics[kind]) return itemPics[kind]; const c = document.createElement("canvas"); c.width = c.height = 48; const g = c.getContext("2d");
+  if (ITEMS[kind]) drawItemIconOn(g, kind, 24, 26, 1.6); else mechPic(g, kind);
+  return itemPics[kind] = c.toDataURL(); }
+function mechPic(g, kind) {   // kleine Mechanik-Bilder fuer die Checkpoint-Knoepfe
+  const O = "#1d1a22"; g.lineWidth = 2.5; g.strokeStyle = O; g.lineJoin = "round"; g.lineCap = "round";
+  if (kind === "crate") { g.fillStyle = "#c9a04f"; g.fillRect(10, 10, 28, 28); g.strokeRect(10, 10, 28, 28); g.beginPath(); g.moveTo(12, 12); g.lineTo(36, 36); g.stroke(); }
+  if (kind === "ice") { g.fillStyle = "#9fdcf2"; g.fillRect(6, 22, 36, 14); g.strokeRect(6, 22, 36, 14); g.beginPath(); g.moveTo(20, 22); g.lineTo(24, 29); g.lineTo(21, 36); g.stroke(); }
+  if (kind === "lever") { g.fillStyle = "#7f93a8"; g.beginPath(); g.arc(24, 38, 11, Math.PI, 0); g.fill(); g.stroke(); g.beginPath(); g.moveTo(24, 34); g.lineTo(34, 14); g.stroke(); g.fillStyle = "#c92a3a"; g.beginPath(); g.arc(34, 13, 5, 0, TAU); g.fill(); g.stroke(); }
+  if (kind === "tnt") { g.fillStyle = "#4f5560"; g.fillRect(13, 10, 22, 30); g.strokeRect(13, 10, 22, 30); g.fillStyle = "#d63a3a"; g.fillRect(13, 10, 22, 7); g.strokeRect(13, 10, 22, 7); g.fillStyle = "#ffd43b"; g.font = "900 9px sans-serif"; g.textAlign = "center"; g.fillText("TNT", 24, 31); }
+  if (kind === "wall") { g.fillStyle = "#8d5b44"; g.fillRect(24, 8, 18, 34); g.strokeRect(24, 8, 18, 34); g.fillStyle = "#f2c29b"; g.beginPath(); g.arc(22, 10, 4, 0, TAU); g.fill(); g.stroke(); g.beginPath(); g.moveTo(22, 14); g.lineTo(14, 30); g.stroke(); }
+  if (kind === "wave") { g.strokeStyle = "#2f8fd8"; g.lineWidth = 4; for (const y of [18, 30]) { g.beginPath(); for (let x = 6; x <= 42; x += 2) g.lineTo(x, y + Math.sin(x / 4) * 3); g.stroke(); } }
+  if (kind === "flag") { g.fillStyle = "#e9edf5"; g.fillRect(10, 6, 3, 36); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { g.fillStyle = (i + j) % 2 ? "#111" : "#fff"; g.fillRect(13 + i * 6, 8 + j * 6, 6, 6); } g.strokeRect(13, 8, 24, 18); }
+  if (kind === "run") { g.strokeStyle = "#2f8fd8"; g.lineWidth = 5; g.beginPath(); g.moveTo(8, 24); g.lineTo(38, 24); g.moveTo(28, 14); g.lineTo(38, 24); g.lineTo(28, 34); g.stroke(); }
+  if (kind === "jump") { g.strokeStyle = "#2f8fd8"; g.lineWidth = 4; g.beginPath(); g.moveTo(6, 38); g.quadraticCurveTo(24, 0, 42, 38); g.stroke(); g.fillStyle = "#8d5b44"; g.fillRect(2, 38, 12, 8); g.fillRect(34, 38, 12, 8); }
+  if (kind === "step") { g.fillStyle = "#8d5b44"; g.beginPath(); g.moveTo(6, 42); g.lineTo(6, 32); g.lineTo(18, 32); g.lineTo(18, 22); g.lineTo(30, 22); g.lineTo(30, 12); g.lineTo(42, 12); g.lineTo(42, 42); g.closePath(); g.fill(); g.stroke(); }
+  if (kind === "slide") { g.fillStyle = "#8d5b44"; g.fillRect(14, 4, 30, 20); g.strokeRect(14, 4, 30, 20); g.strokeStyle = "#2f8fd8"; g.lineWidth = 5; g.beginPath(); g.moveTo(4, 36); g.lineTo(44, 36); g.stroke(); }
+  if (kind === "spikes") { g.fillStyle = "#d9dee8"; g.beginPath(); for (let i = 0; i < 3; i++) { g.moveTo(6 + i * 12, 40); g.lineTo(12 + i * 12, 14); g.lineTo(18 + i * 12, 40); } g.fill(); g.stroke(); }
+  if (kind === "plank") { g.fillStyle = "#a86f3c"; g.fillRect(4, 18, 40, 9); g.strokeRect(4, 18, 40, 9); g.strokeStyle = "#2f8fd8"; g.lineWidth = 4; g.beginPath(); g.moveTo(24, 44); g.lineTo(24, 6); g.moveTo(16, 14); g.lineTo(24, 6); g.lineTo(32, 14); g.stroke(); }
+  if (kind === "tramp") { g.fillStyle = "#e8493a"; g.fillRect(6, 24, 36, 7); g.strokeRect(6, 24, 36, 7); g.fillStyle = "#2b2f3a"; g.fillRect(10, 31, 4, 10); g.fillRect(34, 31, 4, 10); g.strokeStyle = "#2f8fd8"; g.lineWidth = 3; g.beginPath(); g.moveTo(24, 20); g.lineTo(24, 4); g.stroke(); }
+  if (kind === "salto") { g.strokeStyle = "#2f8fd8"; g.lineWidth = 4; g.beginPath(); g.arc(24, 24, 14, -2.6, 2.2); g.stroke(); g.fillStyle = "#2f8fd8"; g.beginPath(); g.moveTo(14, 37); g.lineTo(6, 32); g.lineTo(16, 28); g.fill(); }
+  if (kind === "roll") { g.strokeStyle = "#2f8fd8"; g.lineWidth = 4; g.beginPath(); g.arc(24, 28, 10, 0, 5); g.stroke(); g.fillStyle = "#8d5b44"; g.fillRect(4, 40, 40, 6); }
+  if (kind === "drop") { g.fillStyle = "#7a4e29"; g.fillRect(22, 20, 4, 24); g.fillStyle = "#c9a04f"; g.fillRect(6, 8, 36, 14); g.strokeRect(6, 8, 36, 14); g.fillStyle = O; g.font = "900 8px sans-serif"; g.textAlign = "center"; g.fillText("ABLAGE", 24, 18); }
+  if (kind === "cpflag") { g.fillStyle = "#9aa3b5"; g.fillRect(14, 6, 4, 36); g.fillStyle = "#4cd964"; g.beginPath(); g.moveTo(18, 6); g.lineTo(40, 14); g.lineTo(18, 22); g.closePath(); g.fill(); g.stroke(); }
+  if (kind === "cave") { g.fillStyle = "#3b2a22"; g.beginPath(); g.arc(24, 34, 16, Math.PI, 0); g.fill(); g.stroke(); g.fillStyle = "#0c0806"; g.beginPath(); g.arc(24, 34, 9, Math.PI, 0); g.fill(); g.fillRect(6, 34, 36, 4); }
+}
 // Item-Bilder (auch in der Hand / am Kopf benutzt)
-function drawItemIcon(kind, x, y, sc = 1) {
+function drawItemIcon(kind, x, y, sc = 1) { drawItemIconOn(ctx, kind, x, y, sc); }
+function drawItemIconOn(ctx, kind, x, y, sc = 1) {                          // ctx: Ziel (Spiel oder Knopf-Bild)
   const O = "#1d1a22"; ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.lineWidth = 1.6; ctx.strokeStyle = O; ctx.lineJoin = "round"; ctx.lineCap = "round";
   if (kind === "dive") {                                                      // Maske mit Schnorchel
     ctx.fillStyle = "#2b8a9e"; ctx.beginPath(); ctx.roundRect(-10, -4, 15, 10, 4); ctx.fill(); ctx.stroke();
@@ -1311,6 +1435,16 @@ function targetPose(now) {
   if (p.state === "roll") return POSES.tuck;
   if (p.state === "stumble") return POSES.stumble;
   if (p.state === "crash") return POSES.lie;
+  if (game.cele) {
+    const c = game.cele, t = c.t, b = Math.sin(now * 9);
+    if (t < 0.9 || (c.kind === "flip" && c.landed)) return { ...POSES.cheer, hip: 22 + Math.abs(b) * 0.8, af: 2.7 + b * 0.15, ab: 2.6 - b * 0.15 };   // Arme hoch
+    if (c.kind === "moon") { const s = Math.floor(t / 0.35) % 2, k = (t % 0.35) / 0.35;                  // Moonwalk: ein Bein gestreckt, das andere Ferse hoch
+      return s ? mk(-0.05, 21, -0.25 + 0.3 * k, 0.05, 0.15, 1.3, 0.4, 0.6, -0.5, 0.5) : mk(-0.05, 21, 0.15, 1.3, -0.25 + 0.3 * k, 0.05, -0.5, 0.5, 0.4, 0.6); }
+    if (c.kind === "flip") return POSES.tuck;
+    if (c.kind === "split") return mk(0, 3, 1.55, 0, -1.55, 0, 1.6, 0, -1.6, 0);                     // Spagat, Arme seitlich
+    return mk(Math.sin(now * 8) * 0.22, 21 + Math.abs(Math.sin(now * 8)) * 1.5, 0.2 + Math.sin(now * 8) * 0.2, 0.4, -0.2 + Math.sin(now * 8) * 0.2, 0.4,   // Tanz
+      Math.sin(now * 8) > 0 ? 2.8 : 1.2, 0.3, Math.sin(now * 8) > 0 ? 1.2 : 2.8, 0.3);
+  }
   if (game.done && p.ground && Math.abs(p.vx) < 40) return POSES.cheer;
   if (!p.ground) { if (p.spin > 0 || p.spinning) return POSES.tuck; if (p.wall) return POSES.wall; return p.vy < 0 ? POSES.rise : POSES.fall; }
   if (p.state === "grab") { const ph = p.phase, a = Math.sin(ph) * (Math.abs(p.vx) > 5 ? 0.5 : 0); return mk(p.pulling ? -0.25 : 0.35, 20, 0.3 + a, 0.6, -0.1 - a, 0.6, 1.5, 0.1, 1.4, 0.15); }   // anpacken: Arme zur Kiste
@@ -1330,7 +1464,7 @@ function drawPlayer(th, dt, now) {
   if (!p.pose) p.pose = { ...tp };
   const k = Math.min(1, dt * (running ? 30 : 18));
   for (const key of PK) p.pose[key] += (tp[key] - p.pose[key]) * k;
-  p.alpha = p.state === "dead" ? Math.max(0, p.t / 0.7 - 0.3) : 1;
+  p.alpha = p.state === "dead" ? (gibs.length ? 0 : Math.max(0, p.t / 0.7 - 0.3)) : 1;   // zerfallen: nur noch die Teile
   if (p.alpha <= 0) return;
   if (p.state === "grab" && p.grab) p.face = p.grab.d;                        // beim Ziehen zur Kiste schauen
   const q = p.pose, f = p.face;
@@ -1344,6 +1478,7 @@ function drawPlayer(th, dt, now) {
   } else p.swimA = null;   // Kopf in Schwimmrichtung
   const rot = p.spin;
   if (rot) { ctx.translate(0, -20); ctx.rotate(f * rot); ctx.translate(0, 20); }
+  if (game.cele && game.cele.kind === "flip" && game.cele.spin && !game.cele.landed) { ctx.translate(0, -18); ctx.rotate(-f * game.cele.spin); ctx.translate(0, 18); }   // Rueckwaertssalto
   ctx.scale(f, 1);
   // Sprungschuhe (Nicolas 2026-12-10): Figur steht auf den Federn, am Boden leichtes Wippen; in der Luft Federn ausgestreckt
   const springs = game.items.has("shoes") && p.state !== "swim", lift = springs ? (p.ground ? 7 + Math.sin(now * 7) * 1.1 : 8) : 0;
@@ -1429,6 +1564,12 @@ function frame(nowMs) {
         const sp = lvl.splats; sp.push({ x: q.x - q.vx * dt, y: q.y - q.vy * dt, r: 1.5 + Math.random() * 2.5, col: q.col }); if (sp.length > 120) sp.shift(); parts.splice(i, 1); continue; }
       if (q.t <= 0) parts.splice(i, 1); }
     if (game.flash > 0) game.flash -= dt;
+    for (const g of gibs) { if (g.rest) continue; g.vy += 1100 * dt; g.a += g.va * dt;   // Koerperteile: seitlich abprallen, dann fallen und liegen bleiben
+      const r = g.kind === "head" ? g.w : g.w / 2 + 1, nx = g.x + g.vx * dt;
+      if (solid(Math.floor((nx + Math.sign(g.vx) * r) / T), Math.floor(g.y / T))) g.vx *= -0.4; else g.x = nx;
+      const ny = g.y + g.vy * dt;
+      if (g.vy > 0 && solid(Math.floor(g.x / T), Math.floor((ny + r) / T))) { g.y = Math.floor((ny + r) / T) * T - r; g.vy *= -0.35; g.vx *= 0.6; g.va *= 0.5; if (Math.abs(g.vy) < 40) { g.vy = 0; g.rest = Math.abs(g.vx) < 15; g.vx *= 0.8; } }
+      else if (g.vy < 0 && solid(Math.floor(g.x / T), Math.floor((ny - r) / T))) g.vy = 0; else g.y = ny; }
     for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.t -= dt; f.y -= 30 * dt; if (f.t <= 0) floats.splice(i, 1); }
     for (const o of lvl.opened) o.t -= dt;
     for (const g of lvl.gates) if (g.open && g.t > 0) g.t -= dt / 0.9;
