@@ -117,6 +117,16 @@ Ein Eintrag kann zusaetzlich als eigene App installierbar sein (Beispiel `sachen
 - Garagendach ohne Überstand zur Hausseite (ragte sonst ins Obergeschoss). Wasser kaum spiegelnd (Umgebungs-Spiegelung auf 0.25), sonst weisse Blendflecken.
 - `?debug` stellt `window.villa` bereit (Spieler, `update`, `setWalk`) zum Testen der Wege; geprüft: Haustür, Treppe hoch, Kellertreppe, Küche→Garage (Auto stoppt), in den Pool, hochschwimmen, über Stufen raus, Hang hinter der Einfahrt.
 
+### 2D Parkour (`sachen/parkour/`)
+
+- Eigenes Seitenansicht-Parkourspiel (Nicolas 2026-12-10), Spielprinzip wie Plonky / Dreadhead Parkour, aber Figur, Levels und Grafik eigen (kein Nachbau). Eine Datei `index.html`, Canvas 2D, keine Bibliotheken. `?debug` stellt `window.pk` bereit (`P`, `game`, `step`, `startLevel`, `keys`, `press`, `LEVELS`, `SEG`).
+- **Stand: Mechaniken klaeren, dann echte Levels** (Wunsch von Nicolas). Das **Testlevel** (erste Karte, immer frei) zeigt jede Mechanik einmal mit automatisch nummeriertem Hinweis. Levels 1-9 sind alte Entwuerfe aus der Zeit vor dem neuen Massstab und passen nicht mehr (nicht mit dem Bot geprueft).
+- Welt: Kachel 32 px, 16 Reihen, Boden oben bei Reihe 12. Level = Kette von Bausteinen (`SEG`, `seg(breite, {reihe: "..."}, boden, {bodenreihe: "..."})`). Zeichen: `#` Erde, `-` Geruest, `^` Stacheln, `B` Trampolin, `~` Wasser, `*`/`+` Stern (an Land/im Wasser), `S` Start, `C` Checkpoint, `F` Ziel, `D` Taucherausruestung, `J` Sprungschuhe, `T` Taschenlampe, `K`/`Q` Schluessel gold/blau, `L`/`U` Tuer gold/blau, `H`/`h` Hebel (Land/Wasser), `G`/`g` Tor, `X`/`x`/`y` TNT (Boden/treibend/Kette), `O` Kiste 2x2, `A` Ablage. Hoehlen: Baustein mit `dark` (Spalten), dort ist es dunkel.
+- Massstab (Nicolas: wie im Original viel naeher, Spruenge im Verhaeltnis zur Figur kleiner): Figur 64 px hoch (= Kiste), Sprung ca. 84 px, Kamera ca. 8 Kacheln hoch und folgt auch vertikal. Konstanten oben im Skript (`G`, `JUMP`, `RUN`, `FIG` ...).
+- Mechaniken: laufen, springen (laenger halten = hoeher), automatische Stufe (1 Kachel), rutschen/kriechen, Salto (F/Shift halten, schief landen = Sturz ohne Tod), Abrollen (S vor harter Landung), **Kantenhaengen** (bleibt ohne Taste haengen, Pfeil hoch = hochziehen, runter oder weg = loslassen), Wandsprung, Trampolin, Gerueste, Kisten schieben (fallen in Gruben, sinken im Wasser), Stacheln, TNT (Kettenreaktion), Hebel oeffnen die Stahltore ihres Bausteins (fahren in den Boden), Schluesseltueren klappen auf (Schluessel ist danach weg, auch nach Respawn).
+- **Items** gelten bis zur naechsten **Ablage** (Schild): rechts drueber legt die Figur Taucherausruestung, Sprungschuhe und Taschenlampe ab, links zurueck nimmt sie sie wieder. Checkpoints speichern den ganzen Stand (Items, aufgehobene Items, Ablagen); Respawn (R/↺) stellt ihn her, TNT und Kisten kommen zurueck. Ohne Taucherausruestung geht man im Wasser unter.
+- Geprueft per Skript (Bot und gezielte Ablaeufe): jeder Baustein des Testlevels einzeln ohne Sturz schaffbar. Nicht geprueft: ganzes Testlevel am Stueck, echte Tastatur, echtes Handy.
+
 ### Batverse (`sachen/batverse/`)
 
 Regeln, Tasten und Grundlagen stehen in `sachen/batverse/CLAUDE.md`, das Änderungsprotokoll (auch der frühere Abschnitt hier) in `docs/AENDERUNGEN-BATVERSE.md`.
