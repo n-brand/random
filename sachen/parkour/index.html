@@ -97,7 +97,7 @@
       <button data-k="respawn" aria-label="Respawn">↺</button>
     </div>
     <div class="grp">
-      <button data-k="flip">Salto</button>
+      <button data-k="flip">Spezial</button>
       <button data-k="down">Rutschen</button>
       <button data-k="jump" class="big">Springen</button>
     </div>
@@ -113,7 +113,7 @@
         <li><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> <b>laufen</b></li>
         <li><kbd>Leertaste</kbd> / <kbd>W</kbd> / <kbd>↑</kbd> <b>springen</b>, an der Wand: Wandsprung</li>
         <li><kbd>S</kbd> / <kbd>↓</kbd> <b>rutschen</b>, ducken, vor harter Landung: abrollen</li>
-        <li><kbd>F</kbd> / <kbd>Shift</kbd> in der Luft halten: <b>Salto</b></li>
+        <li><kbd>Q</kbd> <b>Spezial</b>: in der Luft Salto (auch <kbd>F</kbd>/<kbd>Shift</kbd>), unter Wasser mit Taucherflossen schnell schwimmen</li>
         <li>Kanten greifst du automatisch und bleibst hängen: <kbd>↑</kbd> hochziehen, <kbd>↓</kbd> loslassen. Kleine Stufen nimmst du im Lauf</li>
         <li><kbd>R</kbd> / ↺ Respawn am Checkpoint, <kbd>Esc</kbd> Pause</li>
         <li><b>Items</b> (Taucherausrüstung, Sprungschuhe) gelten bis zum Levelende, auch nach dem Respawn</li>
@@ -129,6 +129,7 @@
       <button class="btn ghost" id="p-cp">Zum Checkpoint</button>
       <button class="btn ghost" id="p-restart">Neustart</button>
       <button class="btn ghost" id="p-menu">Levels</button>
+      <div id="p-cps" hidden><p class="lead" style="margin:12px 0 4px">Testlevel: zum Checkpoint springen (Tasten 1–9)</p><div id="p-cplist"></div></div>
     </div>
   </div>
 
@@ -157,7 +158,7 @@ const T = 32, ROWS = 16, TAU = Math.PI * 2, STEP = 1 / 120;
 // Sprung ca. 2,6 Kacheln (1,3 Figurhoehen), ca. 4 weit; Kamera zeigt ca. 8 Kacheln Hoehe
 const G = 2000, JUMP = 580, RUN = 240, ACC = 1800, AIRACC = 1200, FRIC = 2000;
 const WJX = 260, WJY = 560, BOUNCE = 1050, MAXFALL = 1300, HARD = 900, SPIN = 14;
-const STAND = 64, LOW = 30, SWIMH = 36, PW = 26, CW = 64, PUSH = 90, FIG = STAND / 44;   // FIG: Zeichen-Massstab der Figur (Posen sind fuer 44 px gebaut)
+const STAND = 64, LOW = 30, SWIMH = 36, PW = 26, CW = 64, PUSH = 90, FIG = STAND / 52;   // FIG: Zeichen-Massstab der Figur; 52 Posen-Einheiten = Fuss bis Haarspitze, so passt die gezeichnete Figur genau in ihre Hoehe (Nicolas: Haare ueber der Tuer)
 const VIEW_ROWS = 8;
 
 // ---------- Bausteine ----------
@@ -199,7 +200,7 @@ const SEG = {
   wallclimb: seg(16, rep(7, 11, ".....########...", { 6: "........*......." })),
   walljump: seg(18, rep(7, 9, "....##..#######...", { 4: "....##............", 5: "....##..#######...", 6: "....##*.#######...", 10: "........#######...", 11: "........#######..." })),
   walljump2: seg(18, rep(4, 9, "....##...#######..", { 2: "....##............", 3: "....##.*..........", 10: ".........#######..", 11: ".........#######.." })),
-  trampoline: seg(16, rep(5, 11, ".......######...", { 3: ".....*.........." }), "####B###########"),
+  trampoline: seg(16, rep(5, 11, ".......######...", { 3: ".....*.........." }), null, { 12: "####B###########", 13: "#".repeat(16), 14: "#".repeat(16), 15: "#".repeat(16) }),   // Trampolin nur in der obersten Bodenreihe
   oneway: seg(18, { 6: "...........*......", 8: "..........----....", 10: ".....----........." }, null, PIT(18)),
   rooftops: seg(20, { 7: "........*...........", 9: "..........####......", 10: "...####...####......", 11: "...####...####......" }, "#######...####..####"),
   pillars: seg(16, { 6: ".......*........", 9: ".......#........", 10: "....#..#..#.....", 11: "....#..#..#....." }, "##..#..#..#..###"),
@@ -222,7 +223,7 @@ const SEG = {
   watergate: seg(22, rep(4, 8, "..............##......", rep(9, 11, "..............GG......")), null, { 12: "###~~~~~~~~~##########", 13: "###~~~~~~~~~##########", 14: "###~~~~h~~~~##########", 15: "#".repeat(22) }),
   // TNT (Nicolas 2026-12-10): X Fass am Boden, x Fass treibt an der Wasseroberflaeche, y Fass an der Kette unter Wasser; Beruehren = Explosion
   tntfield: seg(14, { 11: "....X....X...." }),
-  tntpool: seg(20, {}, null, { 12: "###~~~x~~~~~~~~x~###", 13: "###~~~~~~~~~~~~~~###", 14: "###~~~~~~~y~~~~~~###", 15: "#".repeat(20) }),
+  tntpool: seg(20, {}, null, { 12: "###~~~~x~~~~~~~~~###", 13: "###~~~~~~~~~~~~~~###", 14: "###~~~~~~~~~y~~~~###", 15: "#".repeat(20) }),
   // Kisten (Nicolas 2026-12-10): O = Kiste 2x2 Kacheln (Feld = unten links), schiebbar, fallen in Gruben, sinken im Wasser
   crateclimb: seg(20, rep(5, 10, "............######..", { 11: "...O........######.." })),
   cratepit: seg(18, rep(4, 9, "....##########....", { 11: "..O..............." }), null, { 12: "########..########", 13: "########^^########" }),
@@ -230,15 +231,26 @@ const SEG = {
   cavegold: cave("L"),
   caveblue: cave("U"),
   torch: seg(8, { 11: "...T...." }),
+  fins: seg(8, { 10: "...V...." }),                                          // V = Taucherflossen
   // Ablage (Nicolas 2026-12-10): A = hier legt die Figur Taucherausruestung, Sprungschuhe und Taschenlampe ab (Items gelten nur in ihrem Abschnitt)
   dropzone: seg(8, { 11: "...A...." }),
+  // Eissee (Nicolas 2026-12-10): E blaues Eis (haelt 5 Landungen), e normales (2), t duennes (1); rutschig, schneller; darunter Wasser
+  icelake: seg(24, { 9: "......*.................", 10: "...........*............" }, null, { 12: "###EEEEEEeeeeeetttttt###", 13: "###" + "~".repeat(18) + "###", 14: "###" + "~".repeat(18) + "###", 15: "#".repeat(24) }),
+  // Unterwasser-Bausteine (Nicolas 2026-12-10: im Tauchlevel sind Sprunghuerden sinnlos): Waende vom Grund bis zur Decke
+  uwtunnel: seg(20, rep(4, 8, ".....####...####....", { 0: ".....####...####....", 1: ".....####...####....", 2: ".....####....*......", 3: ".....####...........", 9: "............####....", 10: ".......*....####....", 11: ".....####...####...." })),   // erst unten durch (Reihe 9-10), dann oben (Reihe 2-3)
+  uwmines: seg(22, { 3: "...........y..........", 5: ".......y..........y...", 7: "..............y.......", 8: "....y.................", 9: "..........*...........", 10: ".......y..........y...", 11: "..............y......." }),
+  uwgate: seg(20, rep(0, 6, "............##......", rep(7, 10, "............GG......", { 11: ".....H......##......" }))),
+  uwcave: (() => { const s = seg(24, rep(0, 6, "......################..", { 7: "......#..............#..", 8: "......#..............#..", 9: "......#........*.....#..", 10: "......L.................", 11: "......L.....^^.........." })); s.dark = [7, 21]; return s; })(),
   keytower: seg(16, rep(5, 11, ".....########...", { 3: "........Q......." })),
 };
 const ITEMS = { dive: { name: "Taucherausrüstung", short: "Tauchen" }, shoes: { name: "Sprungschuhe", short: "Doppelsprung" },
   torch: { name: "Taschenlampe", short: "Lampe" },
+  fins: { name: "Taucherflossen", short: "Flossen" },
   keyGold: { name: "Goldener Schlüssel", short: "Schlüssel gold", door: "L", col: "#ffd43b" }, keyBlue: { name: "Blauer Schlüssel", short: "Schlüssel blau", door: "U", col: "#4dabf7" } };
 const DOORKEY = { L: "keyGold", U: "keyBlue" };
-const EQUIP = ["dive", "shoes", "torch"];                                     // wird an Ablagen abgelegt (Schluessel nicht)
+const EQUIP = ["dive", "shoes", "torch", "fins"];
+const ICE = { E: { hp: 5, col: "#4f9fe0", top: "#a9dcff" }, e: { hp: 2, col: "#9fdcf2", top: "#e2f7ff" }, t: { hp: 1, col: "rgba(214,244,255,.75)", top: "#ffffff" } };
+const ICE_ACC = 650, ICE_RUN = 330, ICE_FRIC = 220;                                     // wird an Ablagen abgelegt (Schluessel nicht)
 
 // Hinweise im ersten Level: [PC, Handy]
 const H = (pc, touch) => [pc, touch];
@@ -247,11 +259,13 @@ const LEVELS = [
   { id: "test", name: "Testlevel", theme: "island", test: true, segs: ["start",
     ["flat", H("Laufen: A/D oder ←/→", "Laufen: ◀ ▶")], ["gap3", H("Springen: Leertaste/W/↑ (länger halten = höher)", "Springen: Springen-Knopf (länger halten = höher)")],
     ["step", H("Kleine Stufe: im Lauf automatisch drüber", "Kleine Stufe: im Lauf automatisch drüber")], ["step2", H("Hohe Stufe: springen", "Hohe Stufe: springen")],
-    ["slide", H("Rutschen: S/↓ im Lauf, ohne Tempo kriechen", "Rutschen: Rutschen-Knopf im Lauf")], ["flat", H("Salto: in der Luft F/Shift halten, gerade landen", "Salto: in der Luft Salto halten, gerade landen")], "gap3",
+    ["slide", H("Rutschen: S/↓ im Lauf, ohne Tempo kriechen", "Rutschen: Rutschen-Knopf im Lauf")], ["flat", H("Salto: in der Luft Q halten (Spezial, auch F/Shift), gerade landen", "Salto: in der Luft Spezial halten, gerade landen")], "gap3",
+
     ["spikes3", H("Stacheln: Berührung = Sturz, zurück zum Checkpoint", "Stacheln: Berührung = Sturz, zurück zum Checkpoint")], ["checkpoint", H("Checkpoint: hier geht es nach einem Sturz weiter. R/↺ = Respawn", "Checkpoint: hier geht es nach einem Sturz weiter. ↺ = Respawn")],
     ["wallclimb", H("Kante greifen: gegen die Wand springen, du bleibst hängen. ↑ hochziehen, ↓ loslassen", "Kante greifen: gegen die Wand springen, du bleibst hängen. Springen = hoch, Rutschen = loslassen")], ["flat", H("Abrollen: vor harter Landung S/↓ drücken", "Abrollen: vor harter Landung Rutschen drücken")], "flat",
     ["walljump", H("Wandsprung: an der Wand nochmal springen", "Wandsprung: an der Wand nochmal springen")], "flat",
-    ["oneway", H("Gerüst: von unten durchspringen, oben stehen", "Gerüst: von unten durchspringen, oben stehen")], ["crateclimb", H("Kiste: dagegen laufen schiebt sie – an die Wand schieben und draufklettern", "Kiste: dagegen laufen schiebt sie – an die Wand schieben und draufklettern")], "flat",
+    ["oneway", H("Gerüst: von unten durchspringen, oben stehen", "Gerüst: von unten durchspringen, oben stehen")], "flat",
+    ["icelake", H("Eissee: rutschig und schneller. Landen macht Risse: blau hält 5, hell 2, dünn 1 – nicht draufspringen", "Eissee: rutschig. Landen macht Risse: blau 5, hell 2, dünn 1")], "flat", "checkpoint", ["crateclimb", H("Kiste: dagegen laufen schiebt sie. Ziehen: daneben ↓ halten und weglaufen", "Kiste: dagegen laufen schiebt sie. Ziehen: daneben Rutschen halten und weglaufen")], "flat",
     ["cratepit", H("Kiste in die Stachelgrube schieben, dann drüberlaufen", "Kiste in die Stachelgrube schieben, dann drüberlaufen")], "flat", ["trampoline", H("Trampolin: hoch hinaus – Doppelsalto?", "Trampolin: hoch hinaus – Doppelsalto?")], "flat", "checkpoint",
     ["divegear", H("Item Taucherausrüstung: gilt in diesem Abschnitt, auch nach Respawn", "Item Taucherausrüstung: gilt in diesem Abschnitt, auch nach Respawn")], ["lake", H("Schwimmen: ↑/Leertaste hoch, ↓ runter, an der Oberfläche springen", "Schwimmen: Springen hoch, Rutschen runter")], "flat",
     ["tunnelwater", H("Tauchen: unter der Mauer durch", "Tauchen: unter der Mauer durch")], "flat", ["tntpool", H("TNT im Wasser: drunter durchtauchen, über das Fass an der Kette", "TNT im Wasser: drunter durchtauchen")], "flat",
@@ -265,6 +279,16 @@ const LEVELS = [
     ["cavegold", H("Goldene Tür: dagegen laufen, sie klappt auf. Dahinter eine dunkle Höhle", "Goldene Tür: dagegen laufen, sie klappt auf. Dahinter eine dunkle Höhle")], "flat",
     ["caveblue", H("Blaue Tür: der blaue Schlüssel von vorhin", "Blaue Tür: der blaue Schlüssel von vorhin")], "flat", "dropzone",
     ["finish", H("Ziel: Zeit, Sterne, Style. Items sind danach weg", "Ziel: Zeit, Sterne, Style. Items sind danach weg")]] },
+  // Unterwasser-Testlevel (Nicolas 2026-12-10: auch grosse Levels komplett unter Wasser): ab Reihe 1 geflutet, Start mit Taucherausruestung
+  // Unterwasser-Testlevel (Nicolas 2026-12-10: auch grosse Levels komplett unter Wasser, ohne Sprunghuerden): ganz geflutet, oben Decke, Start mit Taucherausruestung
+  { id: "testuw", name: "Testlevel Unterwasser", theme: "deep", test: true, water: 0, items: ["dive"], segs: ["start",
+    ["flat", H("Unter Wasser: Pfeile in alle Richtungen, ohne Taste bleibst du stehen", "Unter Wasser: ◀ ▶, Springen = hoch, Rutschen = runter")],
+    ["fins", H("Item Taucherflossen: Q halten = schnell schwimmen", "Item Taucherflossen: Spezial halten = schnell schwimmen")],
+    ["uwtunnel", H("Felsdurchgänge: erst unten durch, dann oben", "Felsdurchgänge: erst unten durch, dann oben")], "flat",
+    ["uwmines", H("Minenfeld: zwischen den Fässern durchschlängeln", "Minenfeld: zwischen den Fässern durchschlängeln")], "flat", "checkpoint",
+    ["uwgate", H("Tor zu: der Hebel liegt am Grund", "Tor zu: der Hebel liegt am Grund")], "flat",
+    ["keygold", H("Schlüssel holen", "Schlüssel holen")], "torch",
+    ["uwcave", H("Dunkle Unterwasserhöhle – mit Lampe", "Dunkle Unterwasserhöhle – mit Lampe")], "flat", "finish"] },
   { id: "l1", name: "Erste Schritte", theme: "day", segs: ["start", ["flat", H("A/D oder ←/→: laufen", "◀ ▶: laufen")], ["gap2", H("Leertaste, W oder ↑: springen", "Springen-Knopf: springen")], "gap3", "flat",
     ["step", H("Kleine Kanten nimmst du im Lauf automatisch", "Kleine Kanten nimmst du im Lauf automatisch")], ["step2", H("Höhere Kanten: springen", "Höhere Kanten: springen")], "checkpoint",
     ["slide", H("S oder ↓ im Lauf: unten durchrutschen", "Rutschen-Knopf im Lauf: unten durchrutschen")], ["flat", H("In der Luft F halten: Salto – gerade landen!", "In der Luft Salto halten – gerade landen!")], "gap4",
@@ -313,15 +337,17 @@ function buildLevel(def) {
     else if (ch === "C") L.cps.push({ x, y: (r + 1) * T, got: false });
     else if (ch === "F") L.finish = { x, y: (r + 1) * T };
     else if (ch === "*" || ch === "+") L.stars.push({ x, y: r * T + T / 2, got: false });
-    else if ("DJKQT".includes(ch)) L.items.push({ x, y: r * T + T / 2, kind: { D: "dive", J: "shoes", K: "keyGold", Q: "keyBlue", T: "torch" }[ch], got: false });
-    if ("SCF*.DJKQT".includes(ch)) L.grid[r][c] = " ";
+    else if ("DJKQTV".includes(ch)) L.items.push({ x, y: r * T + T / 2, kind: { D: "dive", J: "shoes", K: "keyGold", Q: "keyBlue", T: "torch", V: "fins" }[ch], got: false });
+    if ("SCF*.DJKQTV".includes(ch)) L.grid[r][c] = " ";
     if (ch === "+") L.grid[r][c] = "~";
     if (ch === "H" || ch === "h") { L.levers.push({ x, y: (r + 1) * T, seg: segOf[c], on: false, t: 0 }); L.grid[r][c] = ch === "h" ? "~" : " "; }
+    if (ch in ICE) (L.ice ||= new Map()).set(c + "," + r, { c, r, ch, hp: ICE[ch].hp });
     if (ch === "A") { L.drops.push({ x, y: (r + 1) * T, items: [], right: false }); L.grid[r][c] = " "; }
     if (ch === "O") { L.crates.push({ x0: c * T, y0: (r + 1) * T - CW, x: c * T, y: (r + 1) * T - CW, vy: 0 }); L.grid[r][c] = " "; }
     if ("Xxy".includes(ch)) { L.tnt.push({ x, y: ch === "X" ? (r + 1) * T - 13 : ch === "x" ? r * T + 4 : r * T + T / 2, kind: ch, alive: true, fuse: 0, seed: c * 1.7 }); L.grid[r][c] = ch === "X" ? " " : "~"; }
     if (ch === "g") { L.grid[r][c] = "G"; (L.wetGate ||= new Set()).add(c + "," + r); }
   }
+  if (def.water !== undefined) for (let r = def.water; r < ROWS; r++) for (let c = 0; c < L.W; c++) if (L.grid[r][c] === " ") L.grid[r][c] = "~";   // Unterwasser-Level: alles geflutet
   for (const d of L.dark) {                                                  // Innenraum: leere Felder mit Decke darueber -> Reihen von..bis
     let r0 = ROWS, r1 = 0;
     for (let c = d[0]; c < d[1]; c++) { let roof = false; for (let r = 0; r < ROWS; r++) { const ch = L.grid[r][c]; if (ch === "#") roof = true; else if (roof && ch !== "#") { r0 = Math.min(r0, r); r1 = Math.max(r1, r); } } }
@@ -356,6 +382,7 @@ const THEMES = {
   day: { sky: ["#5aa9f0", "#d4ecff"], sun: "#fff3c4", far: "#a9c4de", near: "#83a0bd", nearWin: "#c9dcef", tile: "#5a6479", top: "#a2acbf", side: "#474f63", win: "#3e475b", winOn: "#9fb6d4", fig: "#161a26", acc: "#ff6b1a", text: "#18202f", lit: 0.08, water: "rgba(70, 150, 220, .55)", waterTop: "#d8f0ff" },
   dusk: { sky: ["#3b2a6b", "#ff9d6c"], sun: "#ffd18c", far: "#7f5179", near: "#57365a", nearWin: "#ffb35c", tile: "#40354f", top: "#937394", side: "#30283e", win: "#2b2337", winOn: "#ffb35c", fig: "#120e18", acc: "#ffd43b", text: "#fff", lit: 0.3, water: "rgba(90, 120, 200, .55)", waterTop: "#ffd9b0" },
   island: { nature: true, sky: ["#58c6dc", "#e6fbff"], sun: "#fff1a8", far: "#a4dcc6", near: "#66b996", palm: "#3c8a6e", tile: "#8d5b44", top: "#c58a5e", side: "#4b2b20", dot: "#6f4433", water: "rgba(64, 196, 186, .55)", waterTop: "#c9fff3", fig: "#1d1a22", acc: "#ff6b1a", text: "#18202f", lit: 0 },
+  deep: { nature: true, under: true, sky: ["#0e4f7a", "#1b8fb8"], sun: "rgba(200,240,255,.25)", far: "#1a6f93", near: "#145a7a", palm: "#0f4d63", tile: "#5d5f6b", top: "#8a8f9c", side: "#2c2e36", dot: "#4a4c56", water: "rgba(30, 120, 180, .28)", waterTop: "#c9f4ff", fig: "#1d1a22", acc: "#ff6b1a", text: "#fff", lit: 0 },
   night: { sky: ["#050a1c", "#1f3567"], sun: "#e9edf7", far: "#16224b", near: "#0f1835", nearWin: "#ffd36b", tile: "#262c40", top: "#4f5a78", side: "#1b2031", win: "#1a1f2e", winOn: "#ffd36b", fig: "#eef2fa", acc: "#ff7a2a", text: "#fff", lit: 0.45, water: "rgba(40, 80, 170, .6)", waterTop: "#9fc3ff" },
 };
 
@@ -366,7 +393,7 @@ let lvl = null, dpr = 1, scale = 1, viewW = 0, viewH = 0;
 const cam = { x: 0, y: 0 };
 const game = { mode: "menu", idx: 0, time: 0, started: false, done: false, deaths: 0, style: 0, doneT: 0, cp: null, items: new Set() };   // items: gelten bis Levelende, bleiben beim Respawn
 const P = { x: 0, y: 0, vx: 0, vy: 0, h: STAND, face: 1, ground: false, state: "norm", t: 0, spin: 0, spinning: false, jbuf: 0, dbuf: 0, coyote: 0, lock: 0, wall: 0,
-  jcut: false, bounced: false, phase: 0, anim: null, pose: null, alpha: 1, dj: false, exitT: 0, pushing: 0 };
+  jcut: false, bounced: false, phase: 0, anim: null, pose: null, alpha: 1, dj: false, exitT: 0, pushing: 0, w: PW, hang: null, sd: null };
 const parts = [], floats = [];
 const touch = matchMedia("(pointer: coarse)").matches;
 
@@ -377,9 +404,9 @@ const K = {
   right: () => keys.has("ArrowRight") || keys.has("KeyD") || vkeys.has("right"),
   jump: () => keys.has("Space") || keys.has("ArrowUp") || keys.has("KeyW") || vkeys.has("jump"),
   down: () => keys.has("ArrowDown") || keys.has("KeyS") || vkeys.has("down"),
-  flip: () => keys.has("KeyF") || keys.has("ShiftLeft") || keys.has("ShiftRight") || keys.has("KeyK") || vkeys.has("flip"),
+  flip: () => keys.has("KeyQ") || keys.has("KeyF") || keys.has("ShiftLeft") || keys.has("ShiftRight") || keys.has("KeyK") || vkeys.has("flip"),
 };
-const GAMEKEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space", "KeyA", "KeyD", "KeyW", "KeyS", "KeyF", "KeyK", "ShiftLeft", "ShiftRight"];
+const GAMEKEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space", "KeyA", "KeyD", "KeyW", "KeyS", "KeyF", "KeyQ", "KeyK", "ShiftLeft", "ShiftRight"];
 function press(k) { if (k === "respawn") return manualRespawn(); if (k === "jump") P.jbuf = 0.13; if (k === "down") P.dbuf = 0.25; if (game.mode === "play" && !game.started && k !== "flip") game.started = true; }
 addEventListener("keydown", e => {
   if (game.mode === "play") {
@@ -387,11 +414,15 @@ addEventListener("keydown", e => {
     if (e.repeat) return;
     if (e.code === "Escape" || e.code === "KeyP") return pause(true);
     if (e.code === "KeyR") return manualRespawn();
+    if (/^Digit[1-9]$/.test(e.code) && lvl.def.test) return teleportCp(+e.code.slice(5) - 1);   // Testlevel: Checkpoint 1-9
     keys.add(e.code);
     for (const k of Object.keys(K)) if (K[k]() && keyOf(e.code) === k) press(k);
   } else if (game.mode === "pause" && (e.code === "Escape" || e.code === "KeyP")) pause(false);
 });
 addEventListener("keyup", e => keys.delete(e.code));
+// Rechtsklick (Nicolas 2026-12-10: Kontextmenue schluckte das Loslassen der Taste, Figur lief weiter): im Spiel kein Menue, Tasten zuruecksetzen
+addEventListener("contextmenu", e => { if (game.mode === "play" && !e.target.closest(".overlay")) e.preventDefault(); keys.clear(); vkeys.clear(); });
+addEventListener("pointerdown", e => { if (e.button === 2) { keys.clear(); vkeys.clear(); } });
 function keyOf(code) { return ({ ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", Space: "jump", ArrowUp: "jump", KeyW: "jump", ArrowDown: "down", KeyS: "down" })[code] || "flip"; }
 addEventListener("blur", () => { keys.clear(); vkeys.clear(); if (game.mode === "play") pause(true); });
 document.addEventListener("visibilitychange", () => { if (document.hidden && game.mode === "play") pause(true); });
@@ -403,16 +434,17 @@ for (const b of document.querySelectorAll("#touch button")) {
 }
 
 // ---------- Kacheln ----------
-function tile(c, r) { if (c < 0 || c >= lvl.W) return "#"; if (r < 0 || r >= ROWS) return " "; return lvl.grid[r][c]; }
-function solid(c, r) { if (c < 0 || c >= lvl.W) return true; if (r < 0 || r >= ROWS) return false; const ch = lvl.grid[r][c]; return ch === "#" || ch === "B" || ch === "L" || ch === "U" || ch === "G"; }
+function tile(c, r) { if (c < 0 || c >= lvl.W) return "#"; if (r < 0) return lvl.def.water === 0 ? "~" : " "; if (r >= ROWS) return " "; return lvl.grid[r][c]; }   // ganz geflutet (water 0): auch ueber dem Level Wasser
+// ganz geflutet (water 0): ueber dem Level ist eine Decke
+function solid(c, r) { if (c < 0 || c >= lvl.W) return true; if (r < 0) return lvl.def.water === 0; if (r >= ROWS) return false; const ch = lvl.grid[r][c]; return ch === "#" || ch === "B" || ch === "L" || ch === "U" || ch === "G" || ch in ICE; }
 // Tuer vor der Figur: mit passendem Schluessel oeffnen (alle zusammenhaengenden Tuerfelder gleicher Farbe), Schluessel ist dann weg
 function tryDoor(d) {
-  const c = Math.floor((P.x + d * (PW / 2 + 2)) / T), r0 = Math.floor((P.y - P.h + 0.5) / T), r1 = Math.floor((P.y - 0.5) / T);
+  const c = Math.floor((P.x + d * (P.w / 2 + 2)) / T), r0 = Math.floor((P.y - P.h + 0.5) / T), r1 = Math.floor((P.y - 0.5) / T);
   for (let r = r0; r <= r1; r++) {
     const ch = tile(c, r), key = DOORKEY[ch]; if (!key) continue;
     if (!game.items.has(key)) { if (!game.doorTip || game.time - game.doorTip > 3) { game.doorTip = game.time || 0.01; toast("Verschlossen – dafür brauchst du den " + ITEMS[key].name.replace("Goldener", "goldenen").replace("Blauer", "blauen")); } return false; }
     const door = lvl.doors.find(o => o.cells.some(([cc, rr]) => cc === c && rr === r));
-    if (door) { door.open = true; door.t = 0; for (const [cc, rr] of door.cells) lvl.grid[rr][cc] = " "; }
+    if (door) { door.open = true; door.t = 0; for (const [cc, rr] of door.cells) lvl.grid[rr][cc] = openCell(cc, rr); }
     game.items.delete(key); if (game.snap) game.snap.items = game.snap.items.filter(k => k !== key);   // benutzt = weg, auch nach Respawn (Tuer bleibt offen)
     addStyle(50); toast(ITEMS[key].name.replace("Schlüssel", "Tür") + " geöffnet");
     for (let i = 0; i < 16; i++) parts.push({ x: c * T + T / 2, y: r * T, vx: (Math.random() - 0.5) * 200, vy: -Math.random() * 200, t: 0.6, s: 3, col: ITEMS[key].col });
@@ -423,6 +455,25 @@ function tryDoor(d) {
 function crateAt(x0, y0, x1, y1, skip) { for (const k of lvl.crates) if (k !== skip && x1 > k.x && x0 < k.x + CW && y1 > k.y && y0 < k.y + CW) return k; return null; }
 function tilesFree(x0, y0, x1, y1) { for (let r = Math.floor(y0 / T); r <= Math.floor(y1 / T); r++) for (let c = Math.floor(x0 / T); c <= Math.floor(x1 / T); c++) if (solid(c, r)) return false; return true; }
 function crateMoveX(k, dx) { const nx = k.x + dx; if (!tilesFree(nx + 0.5, k.y + 0.5, nx + CW - 0.5, k.y + CW - 0.5) || crateAt(nx + 0.5, k.y + 0.5, nx + CW - 0.5, k.y + CW - 0.5, k)) return false; k.x = nx; return true; }
+// Kiste ziehen (Nicolas 2026-12-10): neben der Kiste runter halten = anpacken, dann mit links/rechts ziehen oder schieben; runter loslassen = loslassen
+function crateBeside() {
+  for (const k of lvl.crates) { if (k.vy !== 0 || Math.abs(k.y + CW - P.y) > 2) continue;
+    if (Math.abs(k.x - (P.x + PW / 2)) < 4) return { k, d: 1 };
+    if (Math.abs(P.x - PW / 2 - (k.x + CW)) < 4) return { k, d: -1 }; }
+  return null;
+}
+function grabStep(dt, dir, down) {
+  const p = P, { k, d } = p.grab;
+  const gap = d > 0 ? k.x - (p.x + PW / 2) : p.x - PW / 2 - (k.x + CW);
+  if (!down || !p.ground || k.vy !== 0 || gap > 5) { p.grab = null; setState("norm"); return; }
+  if (game.started && !game.done) game.time += dt;
+  if (dir) { const dx = dir * PUSH * 0.85 * dt;
+    if (dir === d) { if (crateMoveX(k, dx)) p.x += dx; }                     // schieben
+    else { const x0 = p.x; moveX(dx); const moved = p.x - x0; if (moved && !crateMoveX(k, moved)) { p.x = x0; } } }   // ziehen: Kiste folgt, sonst bleibt man stehen
+  p.vx = dir ? dir * PUSH * 0.85 : 0; p.pulling = dir && dir !== d;
+  p.vy = Math.min(p.vy + G * dt, MAXFALL); const res = moveY(p.vy * dt); p.ground = !!res; if (p.ground) p.vy = 0;
+  hazards();
+}
 function crateStep(k, dt) {   // Schwerkraft; steht nur, wenn unter ihr (4 px eingerueckt) Boden oder eine andere Kiste ist
   k.vy = Math.min(k.vy + G * dt, waterAt(k.x + CW / 2, k.y + CW / 2) ? 140 : MAXFALL);
   const ny = k.y + k.vy * dt;
@@ -430,18 +481,18 @@ function crateStep(k, dt) {   // Schwerkraft; steht nur, wenn unter ihr (4 px ei
   const o = crateAt(k.x + 4, ny + 0.5, k.x + CW - 4, ny + CW, k);
   k.y = o && o.y >= k.y ? o.y - CW : Math.floor((ny + CW) / T) * T - CW; k.vy = 0;
 }
-function boxFree(x, y, h) {
-  if (crateAt(x - PW / 2 + 0.5, y - h + 0.5, x + PW / 2 - 0.5, y - 0.5)) return false;
-  const c0 = Math.floor((x - PW / 2 + 0.5) / T), c1 = Math.floor((x + PW / 2 - 0.5) / T), r0 = Math.floor((y - h + 0.5) / T), r1 = Math.floor((y - 0.5) / T);
+function boxFree(x, y, h, w = PW) {
+  if (crateAt(x - w / 2 + 0.5, y - h + 0.5, x + w / 2 - 0.5, y - 0.5)) return false;
+  const c0 = Math.floor((x - w / 2 + 0.5) / T), c1 = Math.floor((x + w / 2 - 0.5) / T), r0 = Math.floor((y - h + 0.5) / T), r1 = Math.floor((y - 0.5) / T);
   for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (solid(c, r)) return false;
   return true;
 }
 const canStand = () => boxFree(P.x, P.y, STAND);
 function wallSide(pref = 0) {
   for (const d of pref ? [pref, -pref] : [1, -1]) {
-    const c = Math.floor((P.x + d * (PW / 2 + 1.5)) / T), r0 = Math.floor((P.y - P.h + 4) / T), r1 = Math.floor((P.y - 6) / T);
+    const c = Math.floor((P.x + d * (P.w / 2 + 1.5)) / T), r0 = Math.floor((P.y - P.h + 4) / T), r1 = Math.floor((P.y - 6) / T);
     for (let r = r0; r <= r1; r++) if (solid(c, r)) return d;
-    const xx = P.x + d * (PW / 2 + 1.5); if (crateAt(xx - 0.5, P.y - P.h + 4, xx + 0.5, P.y - 6)) return d;
+    const xx = P.x + d * (P.w / 2 + 1.5); if (crateAt(xx - 0.5, P.y - P.h + 4, xx + 0.5, P.y - 6)) return d;
   }
   return 0;
 }
@@ -449,30 +500,30 @@ function moveX(dx) {
   if (!dx) return 0;
   P.x += dx;
   const r0 = Math.floor((P.y - P.h + 0.5) / T), r1 = Math.floor((P.y - 0.5) / T);
-  if (dx > 0) { const c = Math.floor((P.x + PW / 2) / T); for (let r = r0; r <= r1; r++) if (solid(c, r)) { P.x = c * T - PW / 2 - 0.001; P.vx = 0; return 1; } }
-  else { const c = Math.floor((P.x - PW / 2) / T); for (let r = r0; r <= r1; r++) if (solid(c, r)) { P.x = (c + 1) * T + PW / 2 + 0.001; P.vx = 0; return -1; } }
-  const k = crateAt(P.x - PW / 2, P.y - P.h + 0.5, P.x + PW / 2, P.y - 0.5);   // Kiste: am Boden schieben, sonst blockiert sie
+  if (dx > 0) { const c = Math.floor((P.x + P.w / 2) / T); for (let r = r0; r <= r1; r++) if (solid(c, r)) { P.x = c * T - P.w / 2 - 0.001; P.vx = 0; return 1; } }
+  else { const c = Math.floor((P.x - P.w / 2) / T); for (let r = r0; r <= r1; r++) if (solid(c, r)) { P.x = (c + 1) * T + P.w / 2 + 0.001; P.vx = 0; return -1; } }
+  const k = crateAt(P.x - P.w / 2, P.y - P.h + 0.5, P.x + P.w / 2, P.y - 0.5);   // Kiste: am Boden schieben, sonst blockiert sie
   if (k) {
-    const d = dx > 0 ? 1 : -1, pen = d > 0 ? P.x + PW / 2 - k.x : P.x - PW / 2 - (k.x + CW);
+    const d = dx > 0 ? 1 : -1, pen = d > 0 ? P.x + P.w / 2 - k.x : P.x - P.w / 2 - (k.x + CW);
     if (P.ground && k.vy === 0 && P.y > k.y + 8 && crateMoveX(k, pen)) { P.pushing = d; return 0; }
-    P.x = d > 0 ? k.x - PW / 2 - 0.001 : k.x + CW + PW / 2 + 0.001; P.vx = 0; return d;
+    P.x = d > 0 ? k.x - P.w / 2 - 0.001 : k.x + CW + P.w / 2 + 0.001; P.vx = 0; return d;
   }
   return 0;
 }
 function moveY(dy) {
   const prev = P.y; P.y += dy;
-  const c0 = Math.floor((P.x - PW / 2 + 0.5) / T), c1 = Math.floor((P.x + PW / 2 - 0.5) / T);
+  const c0 = Math.floor((P.x - P.w / 2 + 0.5) / T), c1 = Math.floor((P.x + P.w / 2 - 0.5) / T);
   if (dy > 0) {
     const r = Math.floor(P.y / T);
     let hit = false, tramp = -1;
     for (let c = c0; c <= c1; c++) { const ch = tile(c, r); if (solid(c, r) || (ch === "-" && prev <= r * T + 0.5)) { hit = true; if (ch === "B") tramp = c; } }
-    if (hit) { P.y = r * T; return tramp >= 0 ? { tramp, r } : true; }
+    if (hit) { P.y = r * T - (tramp >= 0 ? 7 : 0); return tramp >= 0 ? { tramp, r } : true; }   // Trampolin: Fuesse auf der Matte
   } else if (dy < 0) {
     const r = Math.floor((P.y - P.h) / T);
     for (let c = c0; c <= c1; c++) if (solid(c, r)) { P.y = (r + 1) * T + P.h; P.vy = 0; return false; }
   }
   for (const k of lvl.crates) {                                             // auf Kisten stehen, Kopf an Kisten
-    if (P.x + PW / 2 <= k.x + 0.5 || P.x - PW / 2 >= k.x + CW - 0.5) continue;
+    if (P.x + P.w / 2 <= k.x + 0.5 || P.x - P.w / 2 >= k.x + CW - 0.5) continue;
     if (dy > 0 && prev <= k.y + 0.5 && P.y >= k.y) { P.y = k.y; return true; }
     if (dy < 0 && prev - P.h >= k.y + CW - 0.5 && P.y - P.h < k.y + CW) { P.y = k.y + CW + P.h; P.vy = 0; return false; }
   }
@@ -512,7 +563,8 @@ function step(dt) {
 
   // Zustaende am Boden: rutschen, ducken/kriechen, aufstehen
   if (p.state === "norm" && p.ground && down && p.dbuf > 0 && Math.abs(p.vx) > 120) { setState("slide", LOW); p.vx += Math.sign(p.vx) * 40; p.dbuf = 0; dust(6); }
-  else if (p.state === "norm" && p.ground && down && Math.abs(p.vx) <= 120) setState("crouch", LOW);
+  else if (p.state === "norm" && p.ground && down && Math.abs(p.vx) <= 120) { const g = crateBeside(); if (g) { p.grab = g; setState("grab"); p.vx = 0; } else setState("crouch", LOW); }
+  if (p.state === "grab") return grabStep(dt, dir, down);
   if (p.state === "slide") {
     if (!p.ground) { if (canStand()) setState("norm", STAND); }
     else if (Math.abs(p.vx) < 60) setState("crouch");
@@ -522,13 +574,14 @@ function step(dt) {
   if ((p.state === "stumble" || p.state === "crash" || p.state === "roll") && (p.t -= dt) <= 0) { if (canStand()) setState("norm", STAND); else setState("crouch", LOW); }
 
   // Laufen
+  const onIce = p.ground && iceUnder().length > 0; if (p.ground) p.iceRun = onIce;
   if (p.state === "norm") {
     if (dir) {
-      const acc = p.ground ? ACC : AIRACC;
-      if (p.vx * dir < RUN) p.vx = Math.min(RUN, p.vx * dir + acc * dt) * dir;
-      else p.vx -= Math.sign(p.vx) * Math.min(Math.abs(p.vx) - RUN, (p.ground ? 1800 : 200) * dt);
+      const acc = p.ground ? (onIce ? ICE_ACC : ACC) : AIRACC, vmax = onIce || p.iceRun ? ICE_RUN : RUN;   // Eis: traege, aber schneller; Schwung bleibt im Sprung
+      if (p.vx * dir < vmax) p.vx = Math.min(vmax, p.vx * dir + acc * dt) * dir;
+      else p.vx -= Math.sign(p.vx) * Math.min(Math.abs(p.vx) - vmax, (p.ground ? (onIce ? 300 : 1800) : 200) * dt);
       p.face = dir;
-    } else p.vx -= Math.sign(p.vx) * Math.min(Math.abs(p.vx), (p.ground ? FRIC : 300) * dt);
+    } else p.vx -= Math.sign(p.vx) * Math.min(Math.abs(p.vx), (p.ground ? (onIce ? ICE_FRIC : FRIC) : 300) * dt);
   } else if (p.state === "slide") p.vx -= Math.sign(p.vx) * Math.min(Math.abs(p.vx), 260 * dt);
   else if (p.state === "crouch") { const tv = dir * 80; p.vx += Math.sign(tv - p.vx) * Math.min(Math.abs(tv - p.vx), 1500 * dt); if (dir) p.face = dir; }
   else if (p.state === "stumble" || p.state === "crash") p.vx -= Math.sign(p.vx) * Math.min(Math.abs(p.vx), 900 * dt);
@@ -589,29 +642,45 @@ function step(dt) {
 // Wasser: ohne Taucherausruestung sinkt man und ertrinkt, mit ihr schwimmt man (hoch/runter, an der Oberflaeche hinausspringen)
 function waterAt(x, y) { return tile(Math.floor(x / T), Math.floor(y / T)) === "~"; }
 function splash() { for (let i = 0; i < 10; i++) parts.push({ x: P.x + (Math.random() - 0.5) * 16, y: P.y - P.h * 0.5, vx: (Math.random() - 0.5) * 160, vy: -80 - Math.random() * 160, t: 0.5, s: 3, col: "#c9fff3" }); }
+// Schwimmen (Nicolas 2026-12-10): die Figur schaut in Bewegungsrichtung (runter = Kopf nach unten), ohne Taste bleibt sie genau so stehen.
+// Kollision passt zur Lage: liegend 58x28, senkrecht 26x58, schraeg 42x42; gedreht wird nur, wo Platz ist (nichts ragt in Waende)
+const SWIMBOX = { h: [66, 28], v: [26, 66], d: [48, 48] };
+function setBox(w, h) {   // neue Form: um die Mitte, sonst unten oder oben buendig (am Boden liegend kann man sich so auch senkrecht drehen)
+  const cy = P.y - P.h / 2, top = P.y - P.h;
+  for (const ny of [cy + h / 2, P.y, top + h]) if (boxFree(P.x, ny, h, w)) { P.w = w; P.h = h; P.y = ny; return true; }
+  return false;
+}
 function waterStep(dt, dir, wet) {
   const p = P;
-  if (!wet) { if (boxFree(p.x, p.y, STAND)) setState("norm", STAND); else setState("norm"); return false; }
+  if (!wet) { setState("norm"); if (!setBox(PW, STAND)) { p.w = PW; p.h = LOW; setState("crouch"); } p.sd = null; return false; }
   if (p.state !== "swim" && p.state !== "sink") {
     p.vy *= 0.3; p.vx *= 0.6; p.spin = 0; p.spinning = false; p.anim = null; p.t = 0; splash();
-    if (game.items.has("dive")) setState("swim", SWIMH); else setState("sink", STAND);
+    if (game.items.has("dive")) { setState("swim"); p.sd = [p.face, 0]; setBox(...SWIMBOX.h); } else setState("sink");
   }
   const head = waterAt(p.x, p.y - p.h + 3);
   if (p.state === "sink") {
     p.vx *= Math.max(0, 1 - dt * 3); p.vy += (70 - p.vy) * Math.min(1, dt * 3);
     if (head) { p.t += dt; if (Math.random() < 0.2) parts.push({ x: p.x, y: p.y - p.h, vx: 0, vy: -60, t: 0.4, s: 3, col: "rgba(220,250,255,.8)" }); }
-    if (p.t > 0.8) { if (!game.sinkTip) { game.sinkTip = true; toast(game.items.size ? "Ohne Taucherausrüstung kannst du nicht schwimmen" : "Ohne Taucherausrüstung kannst du nicht schwimmen", 3000); } die(); return true; }
+    if (p.t > 0.8) { if (!game.sinkTip) { game.sinkTip = true; toast("Ohne Taucherausrüstung kannst du nicht schwimmen", 3000); } die(); return true; }
   } else {
-    const up = K.jump(), dn = K.down();
-    p.vx += (dir * 140 - p.vx) * Math.min(1, dt * 4); if (dir) p.face = dir;
-    p.vy += ((up ? -140 : dn ? 140 : -35) - p.vy) * Math.min(1, dt * 4);
+    const iy = (K.down() ? 1 : 0) - (K.jump() ? 1 : 0), ix = dir, n = Math.hypot(ix, iy);
+    if (n) {                                                                    // Lage nach Eingabe, nur wenn die Kollision dafuer passt
+      const hx = ix / n, hy = iy / n, kind = Math.abs(hy) > 0.9 ? "v" : Math.abs(hx) > 0.9 ? "h" : "d";
+      if (setBox(...SWIMBOX[kind])) { p.sd = [hx, hy]; if (ix) p.face = ix; }
+    }
+    const k = Math.min(1, dt * (n ? 4 : 10));                                   // ohne Taste schnell stehen bleiben
+    const fast = K.flip() && game.items.has("fins");                           // Spezial Q: mit Taucherflossen schnell schwimmen
+    if (K.flip() && !game.items.has("fins") && !game.finTip) { game.finTip = true; toast("Schnell schwimmen geht nur mit Taucherflossen"); }
+    const sp = fast ? 270 : 140; p.fast = fast && n > 0;
+    p.vx += ((n ? ix / n : 0) * sp - p.vx) * k; p.vy += ((n ? iy / n : 0) * sp - p.vy) * k;
     if (!head) {
-      if (p.jbuf > 0) { p.jbuf = 0; p.vy = -600; p.exitT = 0.3; p.ground = false; p.jcut = true; p.dj = false; splash(); if (boxFree(p.x, p.y, STAND)) setState("norm", STAND); else setState("norm"); }
+      if (p.jbuf > 0 && boxFree(p.x, p.y, STAND, PW)) { p.jbuf = 0; p.vy = -600; p.exitT = 0.3; p.ground = false; p.jcut = true; p.dj = false; splash(); setState("norm"); setBox(PW, STAND); p.sd = null; }
       else if (p.vy < 0) p.vy = 0;
     }
-    if (Math.random() < dt * 4) parts.push({ x: p.x + p.face * 8, y: p.y - p.h + 4, vx: 0, vy: -50, t: 0.6, s: 2.5, col: "rgba(220,250,255,.8)" });
+    if (Math.random() < dt * 3) parts.push({ x: p.x, y: p.y - p.h, vx: 0, vy: -50, t: 0.6, s: 2.5, col: "rgba(220,250,255,.8)" });
   }
-  moveX(p.vx * dt);
+  const hitW = moveX(p.vx * dt);
+  if (hitW && dir === hitW) tryDoor(hitW);                                    // Tueren auch schwimmend oeffnen (Nicolas 2026-12-10)
   if (moveY(p.vy * dt)) p.vy = 0;
   p.ground = false;
   hazards();
@@ -621,7 +690,25 @@ function award(n) {
   const names = ["", "Salto", "Doppelsalto", "Dreifachsalto", "Vierfachsalto", "Fünffachsalto"], pts = 100 * n * n;
   addStyle(pts); float((names[n] || n + "-fach") + "! +" + pts, "#ffd43b");
 }
+function iceUnder() {
+  if (!lvl.ice) return [];
+  const r = Math.round(P.y / T), c0 = Math.floor((P.x - P.w / 2 + 0.5) / T), c1 = Math.floor((P.x + P.w / 2 - 0.5) / T), out = [];
+  for (let c = c0; c <= c1; c++) { const k = lvl.ice.get(c + "," + r); if (k && lvl.grid[r][c] === k.ch) out.push(k); }
+  return out;
+}
+function crackIce() {   // jede Landung kostet die Eisfelder unter den Fuessen einen Treffer; bei 0 bricht das Feld
+  for (const k of iceUnder()) {
+    k.hp--;
+    for (let i = 0; i < 6; i++) parts.push({ x: k.c * T + Math.random() * T, y: k.r * T, vx: (Math.random() - 0.5) * 90, vy: -Math.random() * 90, t: 0.4, s: 2.5, col: "#e8f8ff" });
+    if (k.hp <= 0) {
+      lvl.grid[k.r][k.c] = tile(k.c, k.r + 1) === "~" || openCell(k.c, k.r) === "~" ? "~" : " ";
+      for (let i = 0; i < 14; i++) parts.push({ x: k.c * T + Math.random() * T, y: k.r * T + Math.random() * 8, vx: (Math.random() - 0.5) * 160, vy: -Math.random() * 160, t: 0.6, s: 4, col: ICE[k.ch].top });
+      if (!game.iceTip) { game.iceTip = true; toast("Das Eis bricht!"); }
+    }
+  }
+}
 function land(vy) {
+  crackIce();
   const p = P; p.bounced = false; p.jcut = false; p.dj = false;
   if (p.spin > 0.3) {
     const n = Math.round(p.spin / TAU), off = Math.abs(p.spin - n * TAU);
@@ -630,7 +717,8 @@ function land(vy) {
     award(n);
   }
   p.spin = 0; p.spinning = false;
-  if (vy > HARD) {
+  if (vy > HARD && game.items.has("shoes")) { float("Abgefedert", "#a9e34b"); dust(6, 60, "#a9e34b"); }   // Sprungschuhe: nie harte Landung (Nicolas 2026-12-10)
+  else if (vy > HARD) {
     if (K.down() || p.dbuf > 0) { setState("roll", LOW); p.t = 0.42; p.dbuf = 0; if (Math.abs(p.vx) < 120) p.vx = p.face * 120; addStyle(50); float("Abgerollt +50", "#74c0fc"); dust(8, 90); }
     else { setState("stumble", STAND); p.t = 0.5; p.vx *= 0.35; float("Harte Landung", "#ffb3b3"); dust(12, 120); }
   } else if (vy > 500) dust(5, 60);
@@ -645,7 +733,8 @@ function tryGrab(d) {
     const x1 = c * T + (d > 0 ? PW / 2 + 1 : T - PW / 2 - 1);
     if (!boxFree(x1, edge, STAND)) continue;
     // Kantenhaengen (Nicolas 2026-12-10): festhalten, ohne Taste bleibt man haengen; hoch = hochziehen, runter oder weg von der Wand = loslassen
-    p.hang = { x1, edge, d }; p.y = edge + STAND - 10; p.vx = 0; p.vy = 0; p.face = d; p.state = "hang"; p.spin = 0; p.spinning = false; p.jbuf = 0;
+    p.hang = { x1, edge, d, wx: d > 0 ? c * T : (c + 1) * T }; p.y = edge + STAND + 4;   // Kopf knapp unter der Kante
+    p.vx = 0; p.vy = 0; p.face = d; p.state = "hang"; p.spin = 0; p.spinning = false; p.jbuf = 0;
     return true;
   }
   return false;
@@ -666,16 +755,18 @@ function animStep(dt) {
     p.y = a.y0 + (a.y1 - a.y0) * e1; p.x = a.x0 + (a.x1 - a.x0) * e2;
   } else { p.x = a.x0 + (a.x1 - a.x0) * k; p.y = a.y0 + (a.y1 - a.y0) * e - Math.sin(k * Math.PI) * 6; }
   if (game.started && !game.done) game.time += dt;
-  if (k >= 1) { p.anim = null; p.x = a.x1; p.y = a.y1; p.vx = a.vx; p.vy = 0; p.ground = true; setState("norm", STAND); }
+  if (k >= 1) { p.anim = null; if (a.kind === "climb") p.hang = null; p.x = a.x1; p.y = a.y1; p.vx = a.vx; p.vy = 0; p.ground = true; setState("norm", STAND); }
   hazards();
 }
 function hazards() {
   const p = P, L = lvl;
   if (p.y - p.h > ROWS * T + 30) return die();
-  const c0 = Math.floor((p.x - PW / 2) / T), c1 = Math.floor((p.x + PW / 2) / T), r0 = Math.floor((p.y - p.h) / T), r1 = Math.floor((p.y - 0.5) / T);
+  // Stacheln (Nicolas 2026-12-10: "ich stehe schon drin aber sterbe nicht"): Flaeche wie gezeichnet, an den Fuessen zaehlt der Schuh mit (+6 px)
+  const fw = P.w / 2 + (P.w === PW ? 6 : 0);
+  const c0 = Math.floor((p.x - fw) / T), c1 = Math.floor((p.x + fw) / T), r0 = Math.floor((p.y - p.h) / T), r1 = Math.floor((p.y - 0.5) / T);
   for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (tile(c, r) === "^") {
-    const x0 = c * T + 5, x1 = c * T + 27, y0 = r * T + 14;
-    if (p.x + PW / 2 > x0 && p.x - PW / 2 < x1 && p.y > y0) return die();
+    const x0 = c * T + 3, x1 = c * T + 29, y0 = r * T + 14;
+    if (p.x + fw > x0 && p.x - fw < x1 && p.y > y0) return die();
   }
   const cy = p.y - p.h / 2;
   for (const s of L.stars) if (!s.got && Math.abs(s.x - p.x) < 20 && Math.abs(s.y - cy) < p.h / 2 + 12) { s.got = true; addStyle(25); for (let i = 0; i < 10; i++) parts.push({ x: s.x, y: s.y, vx: Math.cos(i) * 120, vy: Math.sin(i) * 120, t: 0.4, s: 3, col: "#ffd43b" }); }
@@ -684,10 +775,13 @@ function hazards() {
     for (let i = 0; i < 14; i++) parts.push({ x: it.x, y: it.y, vx: Math.cos(i) * 140, vy: Math.sin(i) * 140, t: 0.5, s: 3, col: "#74c0fc" });
   }
   for (const b of L.tnt) if (b.alive && !b.fuse) { const by = tntY(b);
-    if (Math.abs(b.x - p.x) < PW / 2 + 11 && p.y > by - 13 && p.y - p.h < by + 13) { explode(b); if (P.state === "dead") return; } }
+    // Kapsel entlang des Koerpers (Kopf bis Fuss, gedreht wie die Figur) gegen das Fass als Kreis (Nicolas: TNT zu schwer)
+    const d = p.state === "swim" && p.sd ? p.sd : [0, -1], cx = p.x, cy = p.y - p.h / 2, half = p.h > 40 || p.state === "swim" ? 22 : 8;
+    const ex = b.x - cx, ey = by - cy, tt = Math.max(-half, Math.min(half, ex * d[0] + ey * d[1])), dist = Math.hypot(ex - d[0] * tt, ey - d[1] * tt);
+    if (dist < 9 + 10) { explode(b); if (P.state === "dead") return; } }
   for (const lv of L.levers) if (!lv.on && Math.abs(lv.x - p.x) < 20 && p.y > lv.y - T && p.y - p.h < lv.y) {
     lv.on = true; let n = 0;
-    for (const g of L.gates) if (g.seg === lv.seg && !g.open) { g.open = true; g.t = 1; n++; for (const [c, r] of g.cells) L.grid[r][c] = L.wetGate && L.wetGate.has(c + "," + r) ? "~" : " "; }   // Tuer faehrt in den Boden
+    for (const g of L.gates) if (g.seg === lv.seg && !g.open) { g.open = true; g.t = 1; n++; for (const [c, r] of g.cells) L.grid[r][c] = openCell(c, r); }   // Tuer faehrt in den Boden
     addStyle(20); toast(n ? "Hebel umgelegt – das Tor ist offen" : "Hebel umgelegt");
   }
   for (const z of L.drops) {                                                // Ablage = Grenze: nach rechts ablegen, nach links wieder aufnehmen
@@ -705,7 +799,7 @@ function explode(b) {
   if (!b.alive) return; b.alive = false; b.fuse = 0; shake = 0.35;
   for (let i = 0; i < 34; i++) { const a = Math.random() * TAU, v = 80 + Math.random() * 320; parts.push({ x: b.x, y: tntY(b), vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, t: 0.4 + Math.random() * 0.4, s: 3 + Math.random() * 4, col: ["#ffd43b", "#ff8a3d", "#ff4b2b", "#555"][i % 4] }); }
   for (const o of lvl.tnt) if (o.alive && !o.fuse && Math.hypot(o.x - b.x, o.y - b.y) < 70) o.fuse = 0.15;        // Kettenreaktion
-  if (Math.hypot(P.x - b.x, P.y - P.h / 2 - tntY(b)) < 60) { float("Bumm!", "#ff6b6b"); die(); }
+  if (Math.hypot(P.x - b.x, P.y - P.h / 2 - tntY(b)) < 36) { float("Bumm!", "#ff6b6b"); die(); }
 }
 function die() {
   const p = P; if (p.state === "dead") return;
@@ -720,10 +814,36 @@ function respawn() {
     lvl.items.forEach((it, i) => it.got = S.got[i]);
     lvl.drops.forEach((z, i) => { z.items = [...S.drops[i]]; z.right = (game.cp || lvl.spawn).x >= z.x; });
   }
+  if (lvl && lvl.ice) for (const k of lvl.ice.values()) { k.hp = ICE[k.ch].hp; lvl.grid[k.r][k.c] = k.ch; }   // Eis wieder ganz
   if (lvl) { for (const b of lvl.tnt) { b.alive = true; b.fuse = 0; } for (const k of lvl.crates) { k.x = k.x0; k.y = k.y0; k.vy = 0; } }   // TNT und Kisten zurueck        // TNT kommt beim Respawn zurueck
   const s = game.cp || lvl.spawn, p = P;
-  Object.assign(p, { x: s.x, y: s.y, vx: 0, vy: 0, h: STAND, face: 1, ground: false, state: "norm", t: 0, spin: 0, spinning: false, lock: 0, anim: null, jbuf: 0, dbuf: 0, wall: 0, dj: false, exitT: 0 });
+  Object.assign(p, { x: s.x, y: s.y, vx: 0, vy: 0, h: STAND, face: 1, ground: false, state: "norm", t: 0, spin: 0, spinning: false, lock: 0, anim: null, jbuf: 0, dbuf: 0, wall: 0, dj: false, exitT: 0, w: PW, hang: null, sd: null });
 }
+// Testlevel: zum Checkpoint n springen (Nicolas 2026-12-10, zum Testen). Stand wie nach dem Hinlaufen: Items davor eingesammelt,
+// Ablagen davor benutzt, Tueren/Tore davor offen (Schluessel verbraucht), Hebel umgelegt
+function teleportCp(n) {
+  if (!lvl.def.test || !lvl.cps[n]) return;
+  const cp = lvl.cps[n], ev = [];
+  for (const it of lvl.items) ev.push([it.x, "item", it]);
+  for (const z of lvl.drops) ev.push([z.x, "drop", z]);
+  for (const d of lvl.doors) ev.push([d.c0 * T, "door", d]);
+  for (const g of lvl.gates) ev.push([g.c0 * T, "gate", g]);
+  for (const lv of lvl.levers) ev.push([lv.x, "lever", lv]);
+  ev.sort((a, b) => a[0] - b[0]);
+  game.items = new Set();
+  for (const [x, kind, o] of ev) {
+    const before = x < cp.x;
+    if (kind === "item") { o.got = before; if (before) game.items.add(o.kind); }
+    if (kind === "drop") { o.items = []; o.right = before; if (before) { const put = [...game.items].filter(k => EQUIP.includes(k)); put.forEach(k => { game.items.delete(k); o.items.push(k); }); } }
+    if (kind === "door" && before && !o.open) { o.open = true; o.t = 1; for (const [c, r] of o.cells) lvl.grid[r][c] = openCell(c, r); game.items.delete(DOORKEY[o.ch]); }
+    if (kind === "gate" && before && !o.open) { o.open = true; o.t = 0; for (const [c, r] of o.cells) lvl.grid[r][c] = openCell(c, r); }
+    if (kind === "lever") o.on = o.on || before;
+  }
+  lvl.cps.forEach((c, i) => c.got = i <= n); game.cp = cp; saveCp(); respawn(); snapCam = true;
+  if (game.mode === "pause") pause(false);
+  toast("Checkpoint " + (n + 1));
+}
+function openCell(c, r) { return (lvl.def.water !== undefined && r >= lvl.def.water) || (lvl.wetGate && lvl.wetGate.has(c + "," + r)) ? "~" : " "; }
 function manualRespawn() { if (game.mode === "pause") pause(false); if (game.mode !== "play" || game.done || P.state === "dead") return; respawn(); toast("Respawn am Checkpoint"); }
 function toCheckpoint() { if (game.mode === "pause") pause(false); if (game.mode === "play" && !game.done) die(); }
 
@@ -737,6 +857,7 @@ function startLevel(i) {
   game.idx = i;
   lvl = buildLevel(i < 0 ? randomDef() : LEVELS[i]);
   Object.assign(game, { mode: "play", time: 0, started: false, done: false, deaths: 0, style: 0, doneT: 0, cp: null, items: new Set(), sinkTip: false, snap: null });   // Items weg: neues Level
+  for (const k of lvl.def.items || []) game.items.add(k);                     // z. B. Unterwasser-Level: mit Taucherausruestung starten
   respawn(); saveCp(); P.pose = null; parts.length = 0; floats.length = 0; keys.clear(); vkeys.clear();
   cam.x = P.x - viewW * 0.3; cam.y = 0; snapCam = true;
   $("menu").hidden = $("result").hidden = $("pause").hidden = true; $("hud").hidden = false; $("touch").hidden = !touch;
@@ -745,15 +866,17 @@ function startLevel(i) {
 function pause(on) {
   if (on && game.mode !== "play") return;
   game.mode = on ? "pause" : "play"; $("pause").hidden = !on; keys.clear(); vkeys.clear();
+  if (on) { const box = $("p-cplist"); box.innerHTML = ""; $("p-cps").hidden = !lvl.def.test;
+    if (lvl.def.test) lvl.cps.forEach((c, i) => { const b = document.createElement("button"); b.className = "btn ghost"; b.textContent = i + 1; b.style.minWidth = "44px"; b.onclick = () => teleportCp(i); box.appendChild(b); }); }
 }
 function showMenu() {
   game.mode = "menu"; $("menu").hidden = false; $("pause").hidden = $("result").hidden = true; $("hud").hidden = $("touch").hidden = true;
   const box = $("levels"); box.innerHTML = "";
   LEVELS.forEach((L, i) => {
-    const b = document.createElement("button"), best = save[L.id], open = i <= 1 || !!save[LEVELS[i - 1].id];
+    const b = document.createElement("button"), best = save[L.id], open = L.test || !LEVELS[i - 1] || LEVELS[i - 1].test || !!save[LEVELS[i - 1].id];
     b.className = "lvl"; b.disabled = !open;
     const nStars = buildLevel(L).stars.length;
-    b.innerHTML = `<span class="no">${L.test ? "ALLE MECHANIKEN" : "LEVEL " + i}</span><b>${L.name}</b><small>${best ? "Bestzeit " + fmt(best.time) + " · ★ " + best.stars + "/" + nStars : open ? "noch nicht geschafft" : "gesperrt"}</small>`;
+    b.innerHTML = `<span class="no">${L.test ? (L.water !== undefined ? "UNTER WASSER" : "ALLE MECHANIKEN") : "LEVEL " + LEVELS.slice(0, i + 1).filter(q => !q.test).length}</span><b>${L.name}</b><small>${best ? "Bestzeit " + fmt(best.time) + " · ★ " + best.stars + "/" + nStars : open ? "noch nicht geschafft" : "gesperrt"}</small>`;
     b.onclick = () => startLevel(i); box.appendChild(b);
   });
   const r = document.createElement("button"); r.className = "lvl rand";
@@ -819,8 +942,9 @@ function render(dt, now) {
   const g = ctx.createLinearGradient(0, 0, 0, Hh); g.addColorStop(0, th.sky[0]); g.addColorStop(1, th.sky[1]);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh);
   if (lvl.theme === "night") { ctx.fillStyle = "rgba(255,255,255,.7)"; for (let i = 0; i < 70; i++) { const h = hash(i, 7); ctx.fillRect(((h % 1000) / 1000 * W - cam.x * 0.02 * s + W) % W, (h >> 10 & 1023) / 1023 * Hh * 0.55, 1.5 * dpr, 1.5 * dpr); } }
-  ctx.fillStyle = th.sun; ctx.beginPath(); ctx.arc(W * 0.78 - cam.x * 0.01 * s, Hh * 0.2, Math.min(W, Hh) * 0.06, 0, TAU); ctx.fill();
-  for (const [i, Ly] of lvl.layers.entries()) (th.nature ? drawNature : drawLayer)(Ly, i ? th.near : th.far, i ? th.nearWin : null, s, W, Hh, th, i, now);
+  if (th.under) drawSea(W, Hh, s, now);                                      // Unterwasserwelt statt Sonne und Palmen (Nicolas 2026-12-10)
+  else { ctx.fillStyle = th.sun; ctx.beginPath(); ctx.arc(W * 0.78 - cam.x * 0.01 * s, Hh * 0.2, Math.min(W, Hh) * 0.06, 0, TAU); ctx.fill();
+    for (const [i, Ly] of lvl.layers.entries()) (th.nature ? drawNature : drawLayer)(Ly, i ? th.near : th.far, i ? th.nearWin : null, s, W, Hh, th, i, now); }
 
   const sk = shake > 0 ? shake * 14 : 0;
   ctx.setTransform(s, 0, 0, s, (-cam.x + (Math.random() - 0.5) * sk) * s, (-cam.y + (Math.random() - 0.5) * sk) * s);
@@ -857,6 +981,34 @@ function drawLayer(Ly, col, winCol, s, W, Hh, th) {
       ctx.globalAlpha = 1;
     }
   }
+}
+// Unterwasserwelt im Hintergrund: Lichtstrahlen, Felsen, Seetang, Korallen, Fische, Blasen (alles mit Parallaxe, nur Bild)
+function drawSea(W, Hh, s, now) {
+  const base = (12 * T + 30 - cam.y) * s, par = f => -cam.x * f * s;
+  ctx.save(); ctx.globalCompositeOperation = "lighter";                     // Lichtstrahlen von oben
+  for (let i = 0; i < 6; i++) { const x = ((i * 310 + par(0.05) + Math.sin(now * 0.3 + i) * 30) % (W + 400) + W + 400) % (W + 400) - 200;
+    const g = ctx.createLinearGradient(0, 0, 0, Hh); g.addColorStop(0, "rgba(160,230,255,.13)"); g.addColorStop(1, "rgba(160,230,255,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 60 * s * 0.3, 0); ctx.lineTo(x + 180 * s * 0.3, Hh); ctx.lineTo(x + 90 * s * 0.3, Hh); ctx.fill(); }
+  ctx.restore();
+  const rnd = mulberry(5), period = 2400;
+  for (const [f, col, h0] of [[0.12, "#16597c", 150], [0.3, "#11496a", 90]]) {   // Felsen
+    const pw = period * f > 0 ? period * s : 1, off = ((par(f)) % pw + pw) % pw - pw; ctx.fillStyle = col;
+    for (let k = 0; off + k * pw < W; k++) for (let i = 0; i < 10; i++) { const x = off + k * pw + (i * 240 + rnd() * 120) * s, w = (120 + rnd() * 160) * s, h = (h0 * 0.6 + rnd() * h0) * s * 0.5;
+      ctx.beginPath(); ctx.ellipse(x, base, w / 2, h, 0, Math.PI, TAU); ctx.fill(); } }
+  const rk = mulberry(9);
+  for (let i = 0; i < 26; i++) {                                              // Seetang und Korallen
+    const f = 0.38, xw = i * 95 + rk() * 60, x = ((xw * s + par(f)) % (period * s) + period * s) % (period * s) - 100, h = (60 + rk() * 110) * s * 0.55, kind = rk();
+    if (x < -150 || x > W + 150) continue;
+    if (kind < 0.6) { ctx.strokeStyle = kind < 0.3 ? "#1f7a5a" : "#2a8c62"; ctx.lineWidth = 5 * s * 0.5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x, base);
+      for (let j = 1; j <= 8; j++) ctx.lineTo(x + Math.sin(now * 1.2 + i + j * 0.6) * j * 1.3 * s * 0.5, base - h * j / 8); ctx.stroke(); }
+    else { ctx.fillStyle = kind < 0.8 ? "#d9637a" : "#e89a4a"; for (let j = 0; j < 4; j++) { ctx.beginPath(); ctx.ellipse(x + (j - 1.5) * 8 * s * 0.5, base - (10 + j % 2 * 8) * s * 0.5, 4 * s * 0.5, (14 + j * 3) * s * 0.5, (j - 1.5) * 0.3, 0, TAU); ctx.fill(); } }
+  }
+  for (let i = 0; i < 7; i++) {                                               // Fische
+    const sp = 18 + i * 7, dir = i % 2 ? 1 : -1, span = W + 300, x = ((dir * now * sp * s * 0.5 + i * 400 + par(0.2)) % span + span) % span - 150, y = Hh * (0.15 + (i * 0.11) % 0.6) + Math.sin(now + i) * 8, sz = (6 + i % 3 * 3) * s * 0.5;
+    ctx.fillStyle = "rgba(8,40,60,.55)"; ctx.beginPath(); ctx.ellipse(x, y, sz * 2, sz, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x - dir * sz * 1.8, y); ctx.lineTo(x - dir * sz * 3, y - sz); ctx.lineTo(x - dir * sz * 3, y + sz); ctx.fill(); }
+  ctx.fillStyle = "rgba(220,250,255,.35)";                                     // Blasen
+  for (let i = 0; i < 30; i++) { const x = ((i * 137 + par(0.25)) % (W + 40) + W + 40) % (W + 40) - 20, y = Hh - ((now * (20 + i % 5 * 9) * s * 0.5 + i * 97) % (Hh + 40)); ctx.beginPath(); ctx.arc(x + Math.sin(now * 2 + i) * 4, y, (1.5 + i % 3) * s * 0.4, 0, TAU); ctx.fill(); }
 }
 // Insel: Huegel hinten, Palmen vorne
 function drawNature(Ly, col, winCol, s, W, Hh, th, i, now) {
@@ -896,6 +1048,14 @@ function drawTiles(th) {
       ctx.fillStyle = th.side;
       if (!sd(c - 1, r)) ctx.fillRect(x, y, 3, T + 0.6);
       if (!sd(c + 1, r)) ctx.fillRect(x + T - 3, y, 3, T + 0.6);
+    } else if (ch in ICE) {                                                    // Eis mit Rissen je nach Schaden
+      const I = ICE[ch], k = lvl.ice.get(c + "," + r), dmg = k ? 1 - k.hp / I.hp : 0;
+      ctx.fillStyle = I.col; ctx.fillRect(x, y, T + 0.6, T + 0.6);
+      ctx.fillStyle = I.top; ctx.fillRect(x, y, T + 0.6, 3); ctx.globalAlpha = 0.5; ctx.fillRect(x + 4 + (hash(c, r) % 10), y + 8, 10, 2); ctx.fillRect(x + 14, y + 16 + (hash(c, r) % 8), 8, 2); ctx.globalAlpha = 1;
+      if (dmg > 0) { ctx.strokeStyle = "rgba(20,40,60,.75)"; ctx.lineWidth = 1.2; ctx.beginPath(); const n = Math.ceil(dmg * 4);
+        for (let i = 0; i < n; i++) { const h = hash(c * 7 + i, r); let px = x + 4 + (h % 24), py = y + 2; ctx.moveTo(px, py); for (let j = 0; j < 3; j++) { px += ((h >>> (j * 3)) % 11) - 5; py += 6 + (h >>> (j * 5)) % 6; ctx.lineTo(px, py); } }
+        ctx.stroke(); }
+      if (tile(c, r - 1) === " " || tile(c, r - 1) === "~") { ctx.strokeStyle = "rgba(20,40,60,.5)"; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, T - 1, T - 1); }
     } else if (ch === "^") {
       ctx.fillStyle = "#8b93a5"; ctx.fillRect(x + 2, y + 28, T - 4, 4);
       ctx.fillStyle = "#d9dee8"; ctx.strokeStyle = "#4a5163"; ctx.lineWidth = 1;
@@ -903,11 +1063,14 @@ function drawTiles(th) {
     } else if (ch === "-") {
       ctx.fillStyle = "#a86f3c"; ctx.fillRect(x, y, T + 0.6, 7); ctx.fillStyle = "#7a4e29"; ctx.fillRect(x, y + 7, T + 0.6, 2);
       ctx.fillStyle = "rgba(122,78,41,.7)"; ctx.fillRect(x + 4, y + 9, 3, 10); ctx.fillRect(x + T - 7, y + 9, 3, 10);
-    } else if (ch === "B") {
-      const bt = lvl.bounce.get(c + "," + r) || 0, sq = Math.sin(Math.min(1, bt / 0.35) * Math.PI) * 6;
-      ctx.fillStyle = th.tile; ctx.fillRect(x, y + 12, T + 0.6, T - 12);
-      ctx.fillStyle = "#2b2f3a"; ctx.fillRect(x + 2, y + 6 + sq, 3, 8 - sq); ctx.fillRect(x + T - 5, y + 6 + sq, 3, 8 - sq);
-      ctx.fillStyle = "#e8493a"; ctx.fillRect(x, y + 2 + sq, T + 0.6, 5); ctx.fillStyle = "#ff8a7a"; ctx.fillRect(x, y + 2 + sq, T + 0.6, 2);
+    } else if (ch === "B") {                                                   // Trampolin auf dem Boden: Erde darunter, Rahmen mit Federbeinen, Matte federt beim Absprung
+      ctx.fillStyle = th.tile; ctx.fillRect(x, y, T + 0.6, T + 0.6); ctx.fillStyle = th.top; ctx.fillRect(x, y, T + 0.6, 4); ctx.fillStyle = th.side; ctx.fillRect(x, y, T + 0.6, 1.6);
+      const bt = lvl.bounce.get(c + "," + r) || 0, sq = Math.sin(Math.min(1, bt / 0.35) * Math.PI) * 3;
+      ctx.fillStyle = "#2b2f3a"; ctx.fillRect(x + 1, y - 2, T - 1.4, 2.5);
+      for (const lx of [x + 4, x + T - 7]) ctx.fillRect(lx, y - 8 + sq, 3, 8 - sq);
+      ctx.strokeStyle = "#2b2f3a"; ctx.lineWidth = 1.2; ctx.beginPath(); for (let i = 0; i <= 4; i++) ctx.lineTo(x + 10 + (i % 2) * 4, y - 7 + sq + i * (6 - sq) / 4); ctx.moveTo(x + 18, y - 7 + sq); for (let i = 0; i <= 4; i++) ctx.lineTo(x + 18 + (i % 2) * 4, y - 7 + sq + i * (6 - sq) / 4); ctx.stroke();
+      ctx.fillStyle = "#e8493a"; ctx.fillRect(x - 1, y - 11 + sq, T + 1.6, 4.5); ctx.fillStyle = "#ff8a7a"; ctx.fillRect(x - 1, y - 11 + sq, T + 1.6, 1.6);
+      ctx.strokeStyle = "#1d1a22"; ctx.lineWidth = 1.2; ctx.strokeRect(x - 1, y - 11 + sq, T + 1.6, 4.5);
     }
   }
 }
@@ -932,6 +1095,9 @@ function drawItemIcon(kind, x, y, sc = 1) {
     ctx.fillStyle = "#bff3ff"; ctx.beginPath(); ctx.roundRect(-7.5, -1.5, 10, 5, 2); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = O; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(6, 5); ctx.quadraticCurveTo(10, 6, 10, -2); ctx.lineTo(10, -13); ctx.stroke();
     ctx.strokeStyle = "#ffd43b"; ctx.lineWidth = 2.6; ctx.stroke();
+  } else if (kind === "fins") {                                              // Taucherflossen
+    for (const dx of [-4, 4]) { ctx.fillStyle = "#2f8fd8"; ctx.beginPath(); ctx.moveTo(dx - 3, -6); ctx.lineTo(dx + 3, -6); ctx.lineTo(dx + 6, 8); ctx.lineTo(dx - 6, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#8fd0ff"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(dx, -3); ctx.lineTo(dx, 6); ctx.stroke(); ctx.strokeStyle = O; ctx.lineWidth = 1.6; }
   } else if (kind === "torch") {                                             // Taschenlampe
     ctx.fillStyle = "#3a3f47"; ctx.beginPath(); ctx.roundRect(-9, -3, 13, 6, 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = "#ffd43b"; ctx.beginPath(); ctx.moveTo(4, -3); ctx.lineTo(9, -5.5); ctx.lineTo(9, 5.5); ctx.lineTo(4, 3); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -1010,13 +1176,18 @@ function drawDark(s) {
     dctx.fillStyle = g; dctx.fillRect(c0 * T - 8, y0, 48, h); dctx.fillStyle = "rgba(3,2,6,.97)"; dctx.fillRect(c0 * T + 40, y0, (c1 - c0) * T - 80, h);
     const g2 = dctx.createLinearGradient(c1 * T - 40, 0, c1 * T + 8, 0); g2.addColorStop(0, "rgba(3,2,6,.97)"); g2.addColorStop(1, "rgba(3,2,6,0)"); dctx.fillStyle = g2; dctx.fillRect(c1 * T - 40, y0, 48, h); }
   dctx.globalCompositeOperation = "destination-out";
+  // Licht geht nicht durch Waende und geschlossene Tueren (Nicolas 2026-12-10): Strahlen enden am ersten festen Feld (+5 px, damit die Wandkante hell ist)
+  const ray = (sx, sy, a, L) => { const dx = Math.cos(a), dy = Math.sin(a); let d = 0;
+    while (d < L) { d += 4; if (solid(Math.floor((sx + dx * d) / T), Math.floor((sy + dy * d) / T))) { d = Math.min(L, d + 5); break; } } return [sx + dx * d, sy + dy * d]; };
+  const fan = (sx, sy, a0, a1, L, n, grad) => { dctx.fillStyle = grad; dctx.beginPath(); dctx.moveTo(sx, sy);
+    for (let i = 0; i <= n; i++) dctx.lineTo(...ray(sx, sy, a0 + (a1 - a0) * i / n, L)); dctx.closePath(); dctx.fill(); };
   const torch = game.items.has("torch"), cx = P.x, cy = P.y - Math.min(P.h, 30), R = torch ? 85 : 52;
   const rg = dctx.createRadialGradient(cx, cy, 4, cx, cy, R); rg.addColorStop(0, "rgba(0,0,0,1)"); rg.addColorStop(0.55, "rgba(0,0,0,.85)"); rg.addColorStop(1, "rgba(0,0,0,0)");
-  dctx.fillStyle = rg; dctx.beginPath(); dctx.arc(cx, cy, R, 0, TAU); dctx.fill();
+  fan(cx, cy, 0, TAU, R, 48, rg);
   if (torch) {
-    const L = 320, a0 = P.face > 0 ? 0 : Math.PI, sx = cx + P.face * 8, sy = cy - 4;
+    const L = 320, a0 = P.face > 0 ? 0 : Math.PI, sx = cx + P.face * 6, sy = cy - 4;
     const cg = dctx.createRadialGradient(sx, sy, 6, sx, sy, L); cg.addColorStop(0, "rgba(0,0,0,1)"); cg.addColorStop(0.7, "rgba(0,0,0,.9)"); cg.addColorStop(1, "rgba(0,0,0,0)");
-    dctx.fillStyle = cg; dctx.beginPath(); dctx.moveTo(sx, sy); dctx.arc(sx, sy, L, a0 - 0.38, a0 + 0.38); dctx.closePath(); dctx.fill();
+    fan(sx, sy, a0 - 0.38, a0 + 0.38, L, 40, cg);
   }
   dctx.globalCompositeOperation = "source-over";
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(darkCv, 0, 0);
@@ -1094,7 +1265,7 @@ const POSES = {
   fall: mk(0.05, 21, 0.45, 0.7, -0.15, 0.4, 1.4, 0.5, 1.7, 0.4),
   tuck: mk(0.7, 16, 2.0, 2.5, 1.8, 2.4, 1.0, 1.4, 0.9, 1.5),
   slide: mk(-1.25, 7, 1.5, 0.05, 1.1, 1.7, -0.5, 0.2, -0.9, 0.1),            // flach nach hinten, passt unter 1 Kachel
-  crouch: mk(1.45, 9, 0.6, 2.1, -0.2, 1.4, 1.0, 0.2, 0.7, 0.4),               // Vierfuessler: Oberkoerper flach, Knie und Haende am Boden
+  crouch: mk(1.45, 12, 0.75, 2.3, -0.2, 1.4, -0.15, 0.4, 0.05, 0.4),         // Vierfuessler: Knie und Haende auf dem Boden, nicht darin               // Vierfuessler: Oberkoerper flach, Knie und Haende am Boden
   wall: mk(-0.1, 21, 0.7, 1.1, 0.2, 0.5, 2.4, 0.2, 2.0, 0.4),
   hang: mk(0.0, 21, 0.3, 0.5, -0.1, 0.4, 2.9, 0.15, 2.8, 0.2),
   pull: mk(0.6, 15, 1.6, 2.2, 1.2, 1.9, 0.6, 0.9, 0.5, 1.0),
@@ -1108,7 +1279,7 @@ function targetPose(now) {
   if (p.state === "hang") return { ...POSES.hang, tf: 0.3 + Math.sin(now * 2) * 0.08, tb: -0.1 - Math.sin(now * 2) * 0.08 };
   if (p.state === "climb") return p.anim && p.anim.t / p.anim.dur < 0.45 ? POSES.hang : POSES.pull;
   if (p.state === "vault") return POSES.vault;
-  if (p.state === "swim") { const k = Math.sin(now * 8), a = Math.sin(now * 4); return mk(0.1, 21, 0.4 + 0.35 * k, 0.5, 0.4 - 0.35 * k, 0.5, 2.7 + 0.4 * a, 0.3, 2.3 - 0.4 * a, 0.3); }
+  if (p.state === "swim") { const m = Math.min(1, Math.hypot(p.vx, p.vy) / 100), k = Math.sin(now * (p.fast ? 17 : 8)) * m, a = Math.sin(now * 4) * m; return mk(0.05, 21, 0.15 + 0.35 * k, 0.3, 0.15 - 0.35 * k, 0.3, 2.3 + 0.25 * a, 1.3, 2.1 - 0.25 * a, 1.4); }   // Arme angewinkelt vor dem Kopf
   if (p.state === "sink") { const k = Math.sin(now * 14); return mk(0, 21, 0.3 + 0.3 * k, 0.6, -0.2 - 0.3 * k, 0.6, 2.7 + 0.4 * k, 0.5, 2.5 - 0.4 * k, 0.5); }
   if (p.state === "slide") return POSES.slide;
   if (p.state === "crouch") { const w = Math.abs(p.vx) > 20 ? Math.sin(p.phase * 1.6) * 0.3 : 0; const c = POSES.crouch; return { ...c, tf: c.tf + w, tb: c.tb - w, af: c.af - w, ab: c.ab + w }; }   // kriechen
@@ -1117,6 +1288,7 @@ function targetPose(now) {
   if (p.state === "crash") return POSES.lie;
   if (game.done && p.ground && Math.abs(p.vx) < 40) return POSES.cheer;
   if (!p.ground) { if (p.spin > 0 || p.spinning) return POSES.tuck; if (p.wall) return POSES.wall; return p.vy < 0 ? POSES.rise : POSES.fall; }
+  if (p.state === "grab") { const ph = p.phase, a = Math.sin(ph) * (Math.abs(p.vx) > 5 ? 0.5 : 0); return mk(p.pulling ? -0.25 : 0.35, 20, 0.3 + a, 0.6, -0.1 - a, 0.6, 1.5, 0.1, 1.4, 0.15); }   // anpacken: Arme zur Kiste
   if (p.pushing || p.pushT > 0) { const ph = p.phase, a = Math.sin(ph); return mk(0.45, 20, 0.6 * a, 0.5 + 0.6 * Math.max(0, Math.cos(ph)), -0.6 * a, 0.5 + 0.6 * Math.max(0, -Math.cos(ph)), 1.45, 0.25, 1.35, 0.3); }
   if (sp > 0.06) {
     const ph = p.phase, a = Math.sin(ph);
@@ -1135,33 +1307,59 @@ function drawPlayer(th, dt, now) {
   for (const key of PK) p.pose[key] += (tp[key] - p.pose[key]) * k;
   p.alpha = p.state === "dead" ? Math.max(0, p.t / 0.7 - 0.3) : 1;
   if (p.alpha <= 0) return;
+  if (p.state === "grab" && p.grab) p.face = p.grab.d;                        // beim Ziehen zur Kiste schauen
   const q = p.pose, f = p.face;
   ctx.save(); ctx.globalAlpha = p.alpha; ctx.translate(p.x, p.y); ctx.scale(FIG, FIG);
   if (p.state === "crash") { ctx.translate(0, -3); ctx.rotate(-f * Math.PI / 2 * Math.min(1, (1.0 - p.t) * 6)); }
   if (p.state === "roll") { const r = (1 - p.t / 0.42) * TAU; ctx.translate(0, -11); ctx.rotate(f * r); ctx.translate(0, 11); }
-  if (p.state === "swim") { ctx.translate(0, -12); ctx.rotate(f * 1.25 * Math.min(1, Math.abs(p.vx) / 140)); ctx.translate(0, 13); }
+  if (p.state === "swim" && p.sd) {                                          // weich zur Schwimmrichtung drehen (Nicolas 2026-12-10: nicht ruckelig)
+    const tgt = Math.atan2(p.sd[0], -p.sd[1]); if (p.swimA === undefined || p.swimA === null) p.swimA = tgt;
+    let dA = ((tgt - p.swimA + Math.PI) % TAU + TAU) % TAU - Math.PI; p.swimA += Math.sign(dA) * Math.min(Math.abs(dA), Math.max(Math.abs(dA) * 9, 2) * dt);
+    ctx.translate(0, -p.h / 2 / FIG); ctx.rotate(p.swimA); ctx.translate(0, 23);
+  } else p.swimA = null;   // Kopf in Schwimmrichtung
   const rot = p.spin;
   if (rot) { ctx.translate(0, -20); ctx.rotate(f * rot); ctx.translate(0, 20); }
   ctx.scale(f, 1);
+  // Sprungschuhe (Nicolas 2026-12-10): Figur steht auf den Federn, am Boden leichtes Wippen; in der Luft Federn ausgestreckt
+  const springs = game.items.has("shoes") && p.state !== "swim", lift = springs ? (p.ground ? 7 + Math.sin(now * 7) * 1.1 : 8) : 0;
+  if (lift) ctx.translate(0, -lift);
   const hip = [0, -q.hip], up = [Math.sin(q.lean), -Math.cos(q.lean)], neck = [hip[0] + up[0] * 12, hip[1] + up[1] * 12], head = [neck[0] + up[0] * 7, neck[1] + up[1] * 7];
   const limb = (o, a, b, l1, l2) => { const m = [o[0] + Math.sin(a) * l1, o[1] + Math.cos(a) * l1]; return [m, [m[0] + Math.sin(b) * l2, m[1] + Math.cos(b) * l2]]; };
   const legF = limb(hip, q.tf, q.tf - q.kf, 11, 11.5), legB = limb(hip, q.tb, q.tb - q.kb, 11, 11.5);
-  const sh = [neck[0] - up[0] * 1.5, neck[1] - up[1] * 1.5], armF = limb(sh, q.af + q.lean * 0.5, q.af + q.lean * 0.5 + q.ef, 9, 9), armB = limb(sh, q.ab + q.lean * 0.5, q.ab + q.lean * 0.5 + q.eb, 9, 9);
+  const sh = [neck[0] - up[0] * 1.5, neck[1] - up[1] * 1.5]; let armF = limb(sh, q.af + q.lean * 0.5, q.af + q.lean * 0.5 + q.ef, 9, 9);
+  let armB = limb(sh, q.ab + q.lean * 0.5, q.ab + q.lean * 0.5 + q.eb, 9, 9);
+  const grip = p.hang && (p.state === "hang" || p.state === "climb");        // Haende auf der Kante (Zwei-Gelenk-IK), Ellbogen nach hinten
+  if (grip) {
+    const ik = (tx, ty) => { const dx = tx - sh[0], dy = ty - sh[1], dd = Math.min(Math.hypot(dx, dy), 17.9), a = Math.atan2(dx, dy), b = Math.acos(Math.max(-1, Math.min(1, dd / 18)));
+      const e = [sh[0] + Math.sin(a - b) * 9, sh[1] + Math.cos(a - b) * 9]; const l = Math.hypot(tx - e[0], ty - e[1]) || 1, rr = Math.min(1, 9 / l); return [e, [e[0] + (tx - e[0]) * rr, e[1] + (ty - e[1]) * rr]]; };
+    const lx = wx => (wx - p.x) / FIG, ly = (p.hang.edge - 1.5 - p.y) / FIG;
+    armF = ik(lx(p.hang.wx + p.hang.d * 3) * f, ly); armB = ik(lx(p.hang.wx + p.hang.d * 8) * f, ly);
+  }
   // Cartoon-Figur (eigener Entwurf): Strubbelhaare, oranges T-Shirt, dunkle Hose, rote Turnschuhe, dunkler Umriss
   const O = "#1d1a22", SKIN = "#f2c29b", SHIRT = "#ff8a3d", SHIRT2 = "#d96a22", PANTS = "#3b4a6b", PANTS2 = "#2c3854", HAIR = "#6b3f22";
-  const shoes = game.items.has("shoes"), SHOE = shoes ? "#5fd35f" : "#e8463c";
+  const shoes = game.items.has("shoes"), SHOE = shoes ? "#5fd35f" : "#e8463c", fins = game.items.has("fins");
   const stroke = (pts, w, col) => { ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(...pts[0]); for (const pt of pts.slice(1)) ctx.lineTo(...pt);
     ctx.strokeStyle = O; ctx.lineWidth = w + 3; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); };
-  const shoe = (foot, col) => { ctx.save(); ctx.translate(foot[0], foot[1]);
-    if (shoes) { ctx.strokeStyle = O; ctx.lineWidth = 1.3; ctx.beginPath(); for (let k = 0; k < 4; k++) ctx.lineTo(-2 + (k % 2) * 5, 1 + k * 1.4); ctx.stroke(); }
-    ctx.fillStyle = col; ctx.strokeStyle = O; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(-3.5, -3.5, 10, 5, 2.5); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#fff"; ctx.fillRect(-3, 0, 9, 1.2); ctx.restore(); };
-  const leg = (L, col) => { stroke([hip, ...L], 6, col); shoe(L[1], SHOE); };
+  const shoe = (foot, col, rot = 0) => { ctx.save(); ctx.translate(foot[0], foot[1]); ctx.rotate(rot);   // rot: Schuh folgt dem Unterschenkel
+    if (shoes && lift) { ctx.strokeStyle = O; ctx.lineWidth = 1.4; ctx.beginPath(); const n = 5;   // Feder von der Sohle bis zum Boden
+      for (let k = 0; k <= n; k++) ctx.lineTo(k === 0 || k === n ? 2 : (k % 2 ? -1.5 : 5.5), 1.5 + (lift - 3) * k / n); ctx.stroke(); }
+    // Turnschuh (Nicolas 2026-12-10: Schuhe anpassen): Ferse, runde Spitze nach vorne, weisse Sohle, Schnuerung
+    ctx.fillStyle = col; ctx.strokeStyle = O; ctx.lineWidth = 1.3; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.moveTo(-4.2, -0.6); ctx.lineTo(-4.2, -4.6); ctx.quadraticCurveTo(-1.2, -5.8, 1.6, -4.2); ctx.quadraticCurveTo(7.6, -3.6, 8.4, -0.6); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#f4f4f4"; ctx.beginPath(); ctx.roundRect(-4.8, -0.9, 13.8, 2.4, 1.1); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(-0.6, -4.6); ctx.lineTo(1.4, -3.1); ctx.moveTo(1.2, -4.4); ctx.lineTo(3.2, -3); ctx.stroke();
+    if (fins) { ctx.fillStyle = "#2f8fd8"; ctx.strokeStyle = O; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(5, -3.5); ctx.lineTo(19, -5.5); ctx.lineTo(20, 1.8); ctx.lineTo(5, 1.5); ctx.closePath(); ctx.fill(); ctx.stroke();   // Flosse vorne am Schuh
+      ctx.strokeStyle = "#8fd0ff"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(8, -1); ctx.lineTo(18, -2); ctx.stroke(); }
+    ctx.restore(); };
+  const leg = (L, col) => {                                                  // Hosenbein endet ueber dem Schuh (kein dunkler Rand unter der Sohle)
+    const [kn, ft] = L, dx = ft[0] - kn[0], dy = ft[1] - kn[1], l = Math.hypot(dx, dy) || 1, ank = [ft[0] - dx / l * 4, ft[1] - dy / l * 4];
+    stroke([hip, kn, ank], 6, col); shoe([ft[0] + dx / l * 0.4, ft[1] + dy / l * 0.4], SHOE, p.state === "crouch" ? Math.atan2(dy, dx) : -Math.atan2(dx, dy)); };   // Schuh quer zum Schienbein; kriechend gestreckter Fuss (Fussruecken am Boden)
   const arm = (A, sleeve, held) => { stroke([sh, A[0]], 5, sleeve); stroke([A[0], A[1]], 4, SKIN);
     if (held) drawItemIcon(held, A[1][0] + 3, A[1][1] + 1, 0.8);
     ctx.fillStyle = SKIN; ctx.strokeStyle = O; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(A[1][0], A[1][1], 2.8, 0, TAU); ctx.fill(); ctx.stroke(); };
   const key = game.items.has("keyGold") ? "keyGold" : game.items.has("keyBlue") ? "keyBlue" : null;   // Schluessel in der vorderen Hand
   leg(legB, PANTS2); arm(armB, SHIRT2, game.items.has("torch") ? "torch" : null);
+  if (grip) arm(armF, SHIRT, key);                                            // beim Haengen Arme hinter dem Kopf
   stroke([hip, neck], 11, SHIRT);                                              // Oberkoerper
   ctx.fillStyle = PANTS; ctx.strokeStyle = O; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(hip[0], hip[1], 5.5, 0, TAU); ctx.fill(); ctx.stroke();
   leg(legF, PANTS);
@@ -1183,7 +1381,7 @@ function drawPlayer(th, dt, now) {
     ctx.lineWidth = 4.4; ctx.beginPath(); ctx.moveTo(4, 5); ctx.quadraticCurveTo(-1, 6, -3, 1); ctx.lineTo(-4, -12); ctx.stroke(); ctx.strokeStyle = "#ffd43b"; ctx.lineWidth = 2.2; ctx.stroke();
   }
   ctx.restore();
-  arm(armF, SHIRT, key);
+  if (!grip) arm(armF, SHIRT, key);
   ctx.restore();
 }
 
