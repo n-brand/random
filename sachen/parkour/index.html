@@ -330,7 +330,7 @@ function buildLevel(def) {
     if (hint) hints.push({ x: rows[0].length * T, text: def.test ? hint.map(t => (hints.length + 1) + " " + t) : hint, shown: false });   // Testlevel: automatisch nummeriert
     for (let r = 0; r < ROWS; r++) rows[r] += s[r];
   }
-  const L = { def, name: def.name, theme: def.theme, W: rows[0].length, grid: rows.map(s => s.split("")), cps: [], stars: [], items: [], levers: [], tnt: [], crates: [], drops: [], dark, segOf, hints, spawn: null, finish: null, bounce: new Map(), opened: [] };
+  const L = { def, name: def.name, theme: def.theme, W: rows[0].length, grid: rows.map(s => s.split("")), cps: [], stars: [], items: [], levers: [], tnt: [], crates: [], drops: [], splats: [], dark, segOf, hints, spawn: null, finish: null, bounce: new Map(), opened: [] };
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < L.W; c++) {
     const ch = L.grid[r][c], x = c * T + T / 2;
     if (ch === "S") L.spawn = { x, y: (r + 1) * T };
@@ -804,7 +804,13 @@ function explode(b) {
 function die() {
   const p = P; if (p.state === "dead") return;
   game.deaths++;
-  for (let i = 0; i < 18; i++) parts.push({ x: p.x, y: p.y - p.h / 2, vx: (Math.random() - 0.5) * 300, vy: -Math.random() * 300, t: 0.6, s: 3, col: THEMES[lvl.theme].fig });
+  // Blut (Nicolas 2026-12-10: blutige Animation mit guter Leistung): ca. 40 Tropfen, die an Boden/Waenden als Flecken kleben bleiben (hoechstens 120),
+  // kurzer roter Blitz; unter Wasser eine treibende rote Wolke statt Spritzer
+  const wet = waterAt(p.x, p.y - p.h / 2), cx = p.x, cy = p.y - p.h / 2;
+  for (let i = 0; i < (wet ? 26 : 40); i++) { const a = Math.random() * TAU, v = wet ? 20 + Math.random() * 60 : 80 + Math.random() * 280;
+    parts.push({ x: cx + (Math.random() - 0.5) * 14, y: cy + (Math.random() - 0.5) * 20, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (wet ? 0 : 140), t: wet ? 1.2 + Math.random() * 0.8 : 1.4, s: wet ? 6 + Math.random() * 8 : 2.5 + Math.random() * 3,
+      col: ["#8e0f17", "#b3121e", "#d4202c", "#6d0b12"][i % 4], blood: !wet, cloud: wet }); }
+  game.flash = 0.35;
   p.state = "dead"; p.t = 0.7; p.anim = null; p.vx = 0; p.vy = 0;
 }
 function saveCp() { game.snap = { items: [...game.items], got: lvl.items.map(it => it.got), drops: lvl.drops.map(z => [...z.items]) }; }
@@ -952,17 +958,28 @@ function render(dt, now) {
     ctx.fillStyle = "#3b2a22"; ctx.fillRect(c0 * T, r0 * T, (c1 - c0) * T, (r1 - r0) * T);
     ctx.fillStyle = "#2e2019"; for (let c = c0; c < c1; c++) for (let r = r0; r < r1; r++) { const h = hash(c + 7, r); if (h % 3 === 0) ctx.fillRect(c * T + (h % 20), r * T + ((h >>> 6) % 20), 9, 6); }
   }
+  if (lvl.def.water === undefined) {                                         // Becken im Boden: hinten Erdwand statt Himmel (Wasser liegt darueber und faerbt sie)
+    const c0 = Math.max(0, Math.floor(cam.x / T) - 1), c1 = Math.min(lvl.W - 1, Math.ceil((cam.x + viewW) / T) + 1);
+    for (let r = 12; r < ROWS; r++) for (let c = c0; c <= c1; c++) { if (lvl.grid[r][c] !== "~") continue;
+      ctx.fillStyle = th.side; ctx.fillRect(c * T, r * T, T + 0.6, T + 0.6);
+      const h = hash(c + 3, r); ctx.fillStyle = th.dot || th.tile; ctx.globalAlpha = 0.6; ctx.fillRect(c * T + (h % 26) + 2, r * T + ((h >>> 7) % 26) + 2, 3, 3); ctx.fillRect(c * T + ((h >>> 3) % 26) + 2, r * T + ((h >>> 11) % 26) + 2, 2, 2); ctx.globalAlpha = 1; }
+  }
   drawTiles(th);
+  if (lvl.splats.length) { ctx.globalAlpha = 0.85;                            // Blutflecken (je Farbe ein Pfad)
+    for (const col of ["#8e0f17", "#b3121e", "#d4202c", "#6d0b12"]) { ctx.fillStyle = col; ctx.beginPath(); for (const sp of lvl.splats) if (sp.col === col) { ctx.moveTo(sp.x + sp.r, sp.y); ctx.arc(sp.x, sp.y, sp.r, 0, TAU); } ctx.fill(); }
+    ctx.globalAlpha = 1; }
   drawObjects(th, now);
   drawPlayer(th, dt, now);
   drawWater(th, now);
   drawDark(s);
   ctx.setTransform(s, 0, 0, s, -cam.x * s, -cam.y * s);
-  for (const q of parts) { ctx.globalAlpha = Math.max(0, Math.min(1, q.t * 2.5)); ctx.fillStyle = q.col; ctx.fillRect(q.x - q.s / 2, q.y - q.s / 2, q.s, q.s); }
+  for (const q of parts) { ctx.globalAlpha = Math.max(0, Math.min(1, q.t * 2.5)) * (q.cloud ? 0.35 : 1); ctx.fillStyle = q.col;
+    if (q.blood || q.cloud) { ctx.beginPath(); ctx.arc(q.x, q.y, q.s / 2, 0, TAU); ctx.fill(); } else ctx.fillRect(q.x - q.s / 2, q.y - q.s / 2, q.s, q.s); }
   ctx.globalAlpha = 1;
   ctx.font = "900 13px Nunito, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 3; ctx.lineJoin = "round";
   for (const f of floats) { ctx.globalAlpha = Math.min(1, f.t * 2); ctx.strokeStyle = "rgba(10,16,30,.85)"; ctx.strokeText(f.text, f.x, f.y); ctx.fillStyle = f.col || "#fff"; ctx.fillText(f.text, f.x, f.y); }
   ctx.globalAlpha = 1;
+  if (game.flash > 0) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "rgba(170,0,0," + (game.flash * 0.9).toFixed(3) + ")"; ctx.fillRect(0, 0, W, Hh); }   // roter Blitz beim Sturz
 }
 function drawLayer(Ly, col, winCol, s, W, Hh, th) {
   const pw = Ly.period * s, off = ((-cam.x * Ly.f * s) % pw + pw) % pw - pw, base = (12 * T + 30 - cam.y) * s;
@@ -1167,9 +1184,16 @@ const darkCv = document.createElement("canvas"), dctx = darkCv.getContext("2d");
 function drawDark(s) {
   if (!lvl.dark.length) return;
   const vis = lvl.dark.filter(([c0, c1]) => c1 * T > cam.x && c0 * T < cam.x + viewW); if (!vis.length) return;
-  if (darkCv.width !== cv.width || darkCv.height !== cv.height) { darkCv.width = cv.width; darkCv.height = cv.height; }
-  dctx.setTransform(1, 0, 0, 1, 0, 0); dctx.clearRect(0, 0, darkCv.width, darkCv.height);
-  dctx.setTransform(s, 0, 0, s, -cam.x * s, -cam.y * s);
+  // Leistung (Nicolas 2026-12-10: "laggt krass" bei der Hoehle, gemessen ~20 ms pro Bild): Dunkelheit in 1/3 Aufloesung (sie ist ohnehin weich)
+  // und nur im sichtbaren Bereich der Hoehlen zeichnen und hochskaliert drueberlegen
+  const DS = 1 / 3, dw = Math.ceil(cv.width * DS), dh = Math.ceil(cv.height * DS);
+  if (darkCv.width !== dw || darkCv.height !== dh) { darkCv.width = dw; darkCv.height = dh; }
+  let bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9;                            // Bildschirm-Rechteck der sichtbaren Hoehlen (mit Rand)
+  for (const [c0, c1, r0, r1] of vis) { bx0 = Math.min(bx0, (c0 * T - 10 - cam.x) * s); bx1 = Math.max(bx1, (c1 * T + 10 - cam.x) * s); by0 = Math.min(by0, (r0 * T - 8 - cam.y) * s); by1 = Math.max(by1, (r1 * T + 10 - cam.y) * s); }
+  bx0 = Math.max(0, Math.floor(bx0 * DS)); by0 = Math.max(0, Math.floor(by0 * DS)); bx1 = Math.min(dw, Math.ceil(bx1 * DS)); by1 = Math.min(dh, Math.ceil(by1 * DS));
+  if (bx1 <= bx0 || by1 <= by0) return;
+  dctx.setTransform(1, 0, 0, 1, 0, 0); dctx.clearRect(bx0, by0, bx1 - bx0, by1 - by0);
+  dctx.setTransform(s * DS, 0, 0, s * DS, -cam.x * s * DS, -cam.y * s * DS);
   dctx.globalCompositeOperation = "source-over";
   for (const [c0, c1, r0, r1] of vis) { const y0 = r0 * T - 6, h = (r1 - r0) * T + 14;   // nur der Innenraum, an den Enden weich
     const g = dctx.createLinearGradient(c0 * T - 8, 0, c0 * T + 40, 0); g.addColorStop(0, "rgba(3,2,6,0)"); g.addColorStop(1, "rgba(3,2,6,.97)");
@@ -1190,7 +1214,8 @@ function drawDark(s) {
     fan(sx, sy, a0 - 0.38, a0 + 0.38, L, 40, cg);
   }
   dctx.globalCompositeOperation = "source-over";
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(darkCv, 0, 0);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(darkCv, bx0, by0, bx1 - bx0, by1 - by0, bx0 / DS, by0 / DS, (bx1 - bx0) / DS, (by1 - by0) / DS);
 }
 function drawGates() {   // Tor = Stahltuer mit Rahmen, Querrippen, Nieten, Warnstreifen; beim Oeffnen faehrt sie in den Boden
   const O = "#1d1a22";
@@ -1396,7 +1421,14 @@ function frame(nowMs) {
     if (game.done && game.mode === "play" && (game.doneT -= dt) <= 0) showResult();
   } else acc = 0;
   if (game.mode !== "pause") {
-    for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.t -= dt; q.vy += 600 * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.t <= 0) parts.splice(i, 1); }
+    for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.t -= dt;
+      if (q.cloud) { q.vx *= 1 - dt * 2; q.vy = q.vy * (1 - dt * 2) - 8 * dt; q.s += dt * 10; }   // Blutwolke im Wasser: bremst, steigt leicht, wird groesser
+      else q.vy += 600 * dt;
+      q.x += q.vx * dt; q.y += q.vy * dt;
+      if (q.blood && solid(Math.floor(q.x / T), Math.floor(q.y / T))) {        // Tropfen trifft Boden/Wand: Fleck bleibt kleben
+        const sp = lvl.splats; sp.push({ x: q.x - q.vx * dt, y: q.y - q.vy * dt, r: 1.5 + Math.random() * 2.5, col: q.col }); if (sp.length > 120) sp.shift(); parts.splice(i, 1); continue; }
+      if (q.t <= 0) parts.splice(i, 1); }
+    if (game.flash > 0) game.flash -= dt;
     for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.t -= dt; f.y -= 30 * dt; if (f.t <= 0) floats.splice(i, 1); }
     for (const o of lvl.opened) o.t -= dt;
     for (const g of lvl.gates) if (g.open && g.t > 0) g.t -= dt / 0.9;
@@ -1415,7 +1447,7 @@ function frame(nowMs) {
   requestAnimationFrame(frame);
 }
 resize(); showMenu(); requestAnimationFrame(frame);
-if (/[?&]debug/.test(location.search)) window.pk = { P, game, step, startLevel, get lvl() { return lvl; }, keys, vkeys, press, SEG, LEVELS, buildLevel };
+if (/[?&]debug/.test(location.search)) window.pk = { P, game, step, startLevel, get lvl() { return lvl; }, keys, vkeys, press, SEG, LEVELS, buildLevel, render, updateCam };
 </script>
 </body>
 </html>
