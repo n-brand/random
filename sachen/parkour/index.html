@@ -786,7 +786,7 @@ function hazards() {
   }
   for (const z of L.drops) {                                                // Ablage = Grenze: nach rechts ablegen, nach links wieder aufnehmen
     const right = p.x >= z.x;
-    if (right && !z.right) { const put = [...game.items].filter(k => EQUIP.includes(k)); put.forEach(k => { game.items.delete(k); z.items.push(k); }); if (put.length) toast(put.map(k => ITEMS[k].name).join(", ") + " abgelegt"); }
+    if (right && !z.right) { const put = [...game.items].filter(k => EQUIP.includes(k) && !(lvl.def.items || []).includes(k)); put.forEach(k => { game.items.delete(k); z.items.push(k); }); if (put.length) toast(put.map(k => ITEMS[k].name).join(", ") + " abgelegt"); }
     if (!right && z.right && z.items.length) { z.items.forEach(k => game.items.add(k)); toast(z.items.map(k => ITEMS[k].name).join(", ") + " wieder aufgenommen"); z.items = []; }
     z.right = right;
   }
@@ -810,7 +810,7 @@ function die() {
 function saveCp() { game.snap = { items: [...game.items], got: lvl.items.map(it => it.got), drops: lvl.drops.map(z => [...z.items]) }; }
 function respawn() {
   if (lvl && game.snap) {                                                    // Stand vom Checkpoint: Items in der Hand, aufgehobene Items, Ablagen
-    const S = game.snap; game.items = new Set(S.items);
+    const S = game.snap; game.items = new Set([...S.items, ...(lvl.def.items || [])]);   // Start-Ausruestung geht nie verloren
     lvl.items.forEach((it, i) => it.got = S.got[i]);
     lvl.drops.forEach((z, i) => { z.items = [...S.drops[i]]; z.right = (game.cp || lvl.spawn).x >= z.x; });
   }
@@ -830,11 +830,11 @@ function teleportCp(n) {
   for (const g of lvl.gates) ev.push([g.c0 * T, "gate", g]);
   for (const lv of lvl.levers) ev.push([lv.x, "lever", lv]);
   ev.sort((a, b) => a[0] - b[0]);
-  game.items = new Set();
+  game.items = new Set(lvl.def.items || []);                                 // Start-Ausruestung des Levels (z. B. Unterwasser) ist immer dabei
   for (const [x, kind, o] of ev) {
     const before = x < cp.x;
     if (kind === "item") { o.got = before; if (before) game.items.add(o.kind); }
-    if (kind === "drop") { o.items = []; o.right = before; if (before) { const put = [...game.items].filter(k => EQUIP.includes(k)); put.forEach(k => { game.items.delete(k); o.items.push(k); }); } }
+    if (kind === "drop") { o.items = []; o.right = before; if (before) { const put = [...game.items].filter(k => EQUIP.includes(k) && !(lvl.def.items || []).includes(k)); put.forEach(k => { game.items.delete(k); o.items.push(k); }); } }
     if (kind === "door" && before && !o.open) { o.open = true; o.t = 1; for (const [c, r] of o.cells) lvl.grid[r][c] = openCell(c, r); game.items.delete(DOORKEY[o.ch]); }
     if (kind === "gate" && before && !o.open) { o.open = true; o.t = 0; for (const [c, r] of o.cells) lvl.grid[r][c] = openCell(c, r); }
     if (kind === "lever") o.on = o.on || before;
