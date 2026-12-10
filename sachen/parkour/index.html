@@ -208,8 +208,12 @@ const SEG = {
   spikes3: seg(12, { 8: ".....*......", 11: "....^^......" }),            // 2 Stacheln (Name von frueher)
   spikes5: seg(14, { 8: "......*.......", 11: "....^^...^^..." }),        // 2 + 2 Stacheln mit Landeplatz
   wallclimb: seg(16, rep(7, 11, ".....########...", { 6: "........*......." })),
-  walljump: seg(18, rep(7, 9, "....##..#######...", { 4: "....##............", 5: "....##..#######...", 6: "....##*.#######...", 10: "........#######...", 11: "........#######..." })),
-  walljump2: seg(18, rep(4, 9, "....##...#######..", { 2: "....##............", 3: "....##.*..........", 10: ".........#######..", 11: ".........#######.." })),
+  // Leiter statt Wandsprung (Nicolas 2026-12-10): hohe Wand (7 Kacheln), Leiter davor
+  walljump: seg(18, rep(5, 11, ".......|#######...", { 4: ".......|..........", 3: "........*........." })),
+  walljumpOld: seg(18, rep(7, 9, "....##..#######...", { 4: "....##............", 5: "....##..#######...", 6: "....##*.#######...", 10: "........#######...", 11: "........#######..." })),
+  // Seil an einem Holzgeruest: oben Brett, darunter Seil bis zum Boden, dahinter hohe Mauer
+  walljump2: seg(18, rep(4, 11, ".......!.#######..", { 3: ".....-----........", 2: "......*..........." })),
+  walljump2Old: seg(18, rep(4, 9, "....##...#######..", { 2: "....##............", 3: "....##.*..........", 10: ".........#######..", 11: ".........#######.." })),
   trampoline: seg(16, rep(5, 11, ".......######...", { 3: ".....*.........." }), null, { 12: "####B###########", 13: "#".repeat(16), 14: "#".repeat(16), 15: "#".repeat(16) }),   // Trampolin nur in der obersten Bodenreihe
   oneway: seg(18, { 6: "...........*......", 8: "..........----....", 10: ".....----........." }, null, PIT(18)),
   rooftops: seg(20, { 7: "........*...........", 9: "..........####......", 10: "...####...####......", 11: "...####...####......" }, "#######...####..####"),
@@ -273,7 +277,8 @@ const LEVELS = [
 
     ["spikes3", H("Stacheln: Berührung = Sturz, zurück zum Checkpoint", "Stacheln: Berührung = Sturz, zurück zum Checkpoint")], ["checkpoint", H("Checkpoint: hier geht es nach einem Sturz weiter. R/↺ = Respawn", "Checkpoint: hier geht es nach einem Sturz weiter. ↺ = Respawn")],
     ["wallclimb", H("Kante greifen: gegen die Wand springen, du bleibst hängen. ↑ hochziehen, ↓ loslassen", "Kante greifen: gegen die Wand springen, du bleibst hängen. Springen = hoch, Rutschen = loslassen")], ["flat", H("Abrollen: vor harter Landung S/↓ drücken", "Abrollen: vor harter Landung Rutschen drücken")], "flat",
-    ["walljump", H("Wandsprung: an der Wand nochmal springen", "Wandsprung: an der Wand nochmal springen")], "flat",
+    ["walljump", H("Leiter: davor ↑ halten = klettern, ohne Taste hängen bleiben, ←/→ loslassen", "Leiter: davor Springen halten = klettern")], "flat",
+    ["walljump2", H("Seil am Gerüst: hochklettern, oben aufs Brett", "Seil am Gerüst: hochklettern, oben aufs Brett")], "flat",
     ["oneway", H("Gerüst: von unten durchspringen, oben stehen", "Gerüst: von unten durchspringen, oben stehen")], "flat",
     ["icelake", H("Eissee: rutschig und schneller. Landen macht Risse: blau hält 5, hell 2, dünn 1 – nicht draufspringen", "Eissee: rutschig. Landen macht Risse: blau 5, hell 2, dünn 1")], "flat", "checkpoint", ["crateclimb", H("Kiste: dagegen laufen schiebt sie. Ziehen: daneben ↓ halten und weglaufen", "Kiste: dagegen laufen schiebt sie. Ziehen: daneben Rutschen halten und weglaufen")], "flat",
     ["cratepit", H("Kiste in die Stachelgrube schieben, dann drüberlaufen", "Kiste in die Stachelgrube schieben, dann drüberlaufen")], "flat", ["trampoline", H("Trampolin: hoch hinaus – Doppelsalto?", "Trampolin: hoch hinaus – Doppelsalto?")], "flat", "checkpoint",
@@ -534,7 +539,8 @@ function moveY(dy) {
   if (dy > 0) {
     const r = Math.floor(P.y / T);
     let hit = false, tramp = -1;
-    for (let c = c0; c <= c1; c++) { const ch = tile(c, r); if (solid(c, r) || (ch === "-" && prev <= r * T + 0.5)) { hit = true; if (ch === "B") tramp = c; } }
+    for (let c = c0; c <= c1; c++) { const ch = tile(c, r); const plat = ch === "-" || (isLadder(ch) && !isLadder(tile(c, r - 1)));   // Leiterspitze traegt wie ein Geruest
+      if (solid(c, r) || (plat && !P.climbing && !(K.down() && isLadder(ch)) && prev <= r * T + 0.5)) { hit = true; if (ch === "B") tramp = c; } }
     if (hit) { P.y = r * T - (tramp >= 0 ? 7 : 0); return tramp >= 0 ? { tramp, r } : true; }   // Trampolin: Fuesse auf der Matte
   } else if (dy < 0) {
     const r = Math.floor((P.y - P.h) / T);
@@ -564,12 +570,15 @@ function step(dt) {
   if (game.started && !game.done) game.time += dt;
   // Siegesfeier (Nicolas 2026-12-10): im Ziel abbremsen, Arme hoch, dann zufaellig Moonwalk, Rueckwaertssalto, Spagat oder Tanz
   if (game.done) {
-    if (!game.cele && p.ground && p.state === "norm" && Math.abs(p.vx) < 20) { game.cele = { kind: ["moon", "flip", "split", "dance"][Math.floor(Math.random() * 4)], t: 0 }; game.doneT = Math.max(game.doneT, 3.3); }
+    if (!game.cele && p.ground && p.state === "norm" && Math.abs(p.vx) < 20) { game.cele = { kind: CELES[Math.floor(Math.random() * CELES.length)], t: 0 }; game.doneT = Math.max(game.doneT, 3.3); }
     const c = game.cele;
     if (c) { c.t += dt;
       if (c.kind === "moon" && c.t > 0.9 && c.t < 2.9) { p.face = -1; p.x += 42 * dt; }               // Moonwalk nach rechts: Blick nach links, gleitet rueckwaerts nach rechts
       if (c.kind === "flip" && c.t > 0.9 && !c.jumped && p.ground) { c.jumped = true; p.vy = -JUMP; p.ground = false; p.jcut = true; c.spin = 0; }   // jcut: voller Sprung, nicht abgekuerzt
       if (c.kind === "flip" && c.jumped && !c.landed) { c.spin = Math.min(TAU, (c.spin || 0) + dt * 11.5); if (p.ground && c.t > 1.1) c.landed = true; }
+      if ((c.kind === "cartwheel" || c.kind === "roll") && c.t > 0.9 && (c.spin || 0) < TAU) { c.spin = Math.min(TAU, (c.spin || 0) + dt * (c.kind === "roll" ? 9 : 7.5)); p.x += p.face * (c.kind === "roll" ? 90 : 110) * dt; }   // Radschlag / Purzelbaum: drehen und vorwaerts
+      if (c.kind === "kneeslide" && c.t > 0.9 && c.t < 1.5) p.x += p.face * 170 * (1 - (c.t - 0.9) / 0.6) * dt;   // auf die Knie rutschen
+      if (c.kind === "jumpfist" && c.t > 0.9 && !c.jumped && p.ground) { c.jumped = true; p.vy = -JUMP; p.ground = false; p.jcut = true; }
     }
   }
   let dir = game.done ? 0 : (K.right() ? 1 : 0) - (K.left() ? 1 : 0);
@@ -579,6 +588,8 @@ function step(dt) {
   p.coyote = p.ground ? 0.1 : p.coyote - dt;
   const down = !game.done && K.down();
   if (p.grabCd > 0) p.grabCd -= dt;
+  if (p.ladderCd > 0) p.ladderCd -= dt;
+  if (p.state === "ladder") return ladderStep(dt, dir, down);
   if (p.state === "hang") {
     const h = p.hang;
     if (K.jump() || p.jbuf > 0) { p.jbuf = 0; p.anim = { kind: "climb", t: 0, dur: 0.35, x0: p.x, y0: p.y, x1: h.x1, y1: h.edge, vx: h.d * 110 }; p.state = "climb"; return; }
@@ -622,9 +633,8 @@ function step(dt) {
       if (p.state !== "norm") { if (p.state === "slide") p.vx += Math.sign(p.vx) * 20; setState("norm", STAND); }
       dust(4, 50);
     } else if (!p.ground && p.state === "norm") {
-      const w = waterAt(p.x, p.y - 4) ? 0 : wallSide(dir || p.face);           // kein Wandsprung, solange die Fuesse im Wasser sind (an der Oberflaeche)
-      if (w) { p.vx = -w * WJX; p.vy = -WJY; p.face = -w; p.lock = 0.15; p.jbuf = 0; p.jcut = false; p.spin = 0; p.spinning = false; p.dj = false; addStyle(10); float("Wandsprung +10"); }
-      else if (game.items.has("shoes") && !p.dj) { p.vy = -JUMP * 0.95; p.dj = true; p.jbuf = 0; p.jcut = false; p.bounced = false; dust(8, 70, "#a9e34b"); float("Doppelsprung", "#a9e34b"); }
+      // Wandsprung entfernt (Nicolas 2026-12-10), dafuer Leitern und Seile
+      if (game.items.has("shoes") && !p.dj) { p.vy = -JUMP * 0.95; p.dj = true; p.jbuf = 0; p.jcut = false; p.bounced = false; dust(8, 70, "#a9e34b"); float("Doppelsprung", "#a9e34b"); }
     }
   }
   if (!K.jump() && p.vy < -260 && !p.jcut && !p.bounced && p.state === "norm") { p.vy = -260; p.jcut = true; }
@@ -642,7 +652,8 @@ function step(dt) {
   // Schwerkraft, an der Wand abbremsen
   p.vy = Math.min(p.vy + G * dt, MAXFALL);
   p.wall = 0;
-  if (!p.ground && p.state === "norm" && !p.spinning && p.spin === 0 && p.vy > 0) { const w = wallSide(dir); if (w && dir === w) { p.vy = Math.min(p.vy, 130); p.wall = w; if (Math.random() < 0.3) parts.push({ x: P.x + w * PW / 2, y: P.y - P.h + 6, vx: -w * 20, vy: -20, t: 0.3, s: 2, col: "rgba(200,200,200,.7)" }); } }
+  // Leiter / Seil greifen: daneben bzw. davor Pfeil hoch (im Sprung auch Richtung zur Leiter)
+  if (p.state === "norm" && !(p.ladderCd > 0) && ladderAt(p.x, p.y - p.h / 2) && (K.jump() && (!p.ground || p.jbuf > 0) || (!p.ground && K.down()))) { p.state = "ladder"; p.vx = 0; p.vy = 0; p.jbuf = 0; p.spin = 0; p.spinning = false; return; }
   // Kante greifen
   if (!p.ground && p.state === "norm" && p.spin === 0 && p.vy > -260 && !(p.grabCd > 0) && tryGrab(dir || p.face)) return;
 
@@ -754,6 +765,46 @@ function land(vy) {
     else { setState("stumble", STAND); p.t = 0.5; p.vx *= 0.35; float("Harte Landung", "#ffb3b3"); dust(12, 120); }
   } else if (vy > 500) dust(5, 60);
 }
+// Leitern ("|") und Seile ("!") (Nicolas 2026-12-10, statt Wandsprung): festhalten wie an einer Kante, hoch/runter klettern, ohne Taste haengen bleiben;
+// oben steigt man auf die Leiterspitze (wirkt wie ein Geruest), links/rechts = loslassen, Leertaste + Richtung = abspringen
+const isLadder = ch => ch === "|" || ch === "!";
+function ladderAt(x, y) { return isLadder(tile(Math.floor(x / T), Math.floor(y / T))); }
+// Seil als Pendel (Nicolas 2026-12-10): haengt am oberen Ende; links/rechts schwingen (nur wo Platz ist), hoch/runter klettern, Leertaste = loslassen mit Schwung
+function ropeStep(dt, dir, down) {
+  const p = P, R = p.rope;
+  if (p.jbuf > 0) { const v = R.av * R.len; p.vx = Math.cos(R.ang) * v; p.vy = -Math.sin(R.ang) * v - 260; p.state = "norm"; p.rope = null; p.jbuf = 0; p.jcut = true; p.ladderCd = 0.4; if (dir) p.face = dir; return; }
+  // Laenge: klettern
+  const climb = K.jump() ? -110 : down ? 120 : 0; p.climbPh = (p.climbPh || 0) + Math.abs(climb) * dt / 14;
+  R.len = Math.max(10, Math.min(R.max, R.len + climb * dt));
+  if (climb < 0 && R.len <= 12 && Math.abs(R.ang) < 0.25) { p.rope = null; p.x = R.ax; p.y = tile(Math.floor(R.ax / T), Math.floor((R.ay - 1) / T)) === "-" ? R.ay - T : R.ay; p.state = "norm"; p.ground = true; p.vy = 0; p.ladderCd = 0.3; return; }   // oben aufs Brett
+  if (down && R.len >= R.max - 1) { p.rope = null; p.state = "norm"; p.vx = R.av * R.len * Math.cos(R.ang); p.ladderCd = 0.4; return; }   // unten abrutschen
+  // Pendel: Schwerkraft, Schwung durch links/rechts, leichte Daempfung
+  R.av += (-(G / Math.max(30, R.len)) * Math.sin(R.ang) * 0.9 + dir * 6.5) * dt; R.av *= 1 - dt * 0.3;
+  const na = Math.max(-1.3, Math.min(1.3, R.ang + R.av * dt));
+  const hx = R.ax + Math.sin(na) * R.len, hy = R.ay + Math.cos(na) * R.len, nx = hx, ny = hy + p.h - 6;
+  if (boxFree(nx, ny, p.h, p.w)) { R.ang = na; p.x = nx; p.y = ny; }
+  else { R.av *= -0.3; }                                                      // Wand oder Kiste: abprallen, kein Schwung
+  if (dir) p.face = dir; p.vx = 0; p.vy = 0; hazards();
+}
+function ladderStep(dt, dir, down) {
+  const p = P, col = Math.floor(p.x / T), cx = col * T + T / 2;
+  if (tile(col, Math.floor((p.y - p.h / 2) / T)) === "!" && !p.rope) {            // ans Seil: Pendel starten
+    let r = Math.floor((p.y - p.h / 2) / T); while (r > 0 && tile(col, r - 1) === "!") r--; let rb = r; while (rb < ROWS - 1 && tile(col, rb + 1) === "!") rb++;
+    const ay = r * T, hand = p.y - p.h + 6; p.rope = { ax: cx, ay, col, ang: 0, av: p.vx / 200, len: Math.max(12, hand - ay), max: (rb + 1) * T - ay - 4 };
+  }
+  if (p.rope) return ropeStep(dt, dir, down);
+  if (!ladderAt(p.x, p.y - p.h / 2) && !ladderAt(p.x, p.y - 4) && !ladderAt(p.x, p.y + 40)) { p.state = "norm"; return; }   // auch oben am Seil-Ende unter dem Brett weiter
+  p.x += (cx - p.x) * Math.min(1, dt * 12);                                    // an die Leitermitte
+  if (dir && p.jbuf > 0) { p.state = "norm"; p.vy = -JUMP * 0.8; p.vx = dir * 200; p.face = dir; p.jbuf = 0; p.jcut = true; p.ladderCd = 0.35; return; }
+  if (dir && !K.jump() && !down) { p.state = "norm"; p.vx = dir * 80; p.face = dir; p.ladderCd = 0.35; return; }
+  const v = K.jump() ? -120 : down ? 140 : 0; p.climbPh = (p.climbPh || 0) + Math.abs(v) * dt / 14;
+  const ny = p.y + v * dt, top = ladderTop(col, Math.floor((ladderAt(p.x, p.y - 4) ? p.y - 4 : ladderAt(p.x, p.y + 12) ? p.y + 12 : p.y + 40) / T));
+  if (v < 0 && ny <= top) { p.y = top; p.state = "norm"; p.ground = true; p.vy = 0; p.ladderCd = 0.3; return; }   // oben angekommen: auf die Spitze steigen
+  p.climbing = true; const res = moveY(v * dt); p.climbing = false;
+  if (v > 0 && res) { p.state = "norm"; p.ground = true; p.vy = 0; p.ladderCd = 0.3; }   // unten angekommen
+  p.vy = 0; p.vx = 0; hazards();
+}
+function ladderTop(c, r) { while (r > 0 && isLadder(tile(c, r - 1))) r--; return tile(c, r - 1) === "-" ? (r - 1) * T : r * T; }   // Oberkante der obersten Sprosse bzw. das Brett darueber
 function tryGrab(d) {
   const p = P, c = Math.floor((p.x + d * (PW / 2 + 2)) / T), handY = p.y - p.h - 16;
   for (let r = Math.floor((handY - 4) / T); r <= Math.floor((p.y - p.h + 18) / T); r++) {
@@ -808,10 +859,7 @@ function hazards() {
     for (let i = 0; i < 14; i++) parts.push({ x: it.x, y: it.y, vx: Math.cos(i) * 140, vy: Math.sin(i) * 140, t: 0.5, s: 3, col: "#74c0fc" });
   }
   for (const b of L.tnt) if (b.alive && !b.fuse) { const by = tntY(b);
-    // Kapsel entlang des Koerpers (Kopf bis Fuss, gedreht wie die Figur) gegen das Fass als Kreis (Nicolas: TNT zu schwer)
-    const d = p.state === "swim" && p.sd ? p.sd : [0, -1], cx = p.x, cy = p.y - p.h / 2, half = p.h > 40 || p.state === "swim" ? 22 : 8;
-    const ex = b.x - cx, ey = by - cy, tt = Math.max(-half, Math.min(half, ex * d[0] + ey * d[1])), dist = Math.hypot(ex - d[0] * tt, ey - d[1] * tt);
-    if (dist < 9 + 10) { explode(b); if (P.state === "dead") return; } }
+    if (tntDist(b) < 19) { explode(b); if (P.state !== "dead") { float("Bumm!", "#ff6b6b"); die(); } return; } }   // beruehrt = immer tot (Nicolas: ueberlebte teils unter Wasser)
   for (const lv of L.levers) if (!lv.on && Math.abs(lv.x - p.x) < 20 && p.y > lv.y - T && p.y - p.h < lv.y) {
     lv.on = true; let n = 0;
     for (const g of L.gates) if (g.seg === lv.seg && !g.open) { g.open = true; g.t = 1; n++; for (const [c, r] of g.cells) L.grid[r][c] = openCell(c, r); }   // Tuer faehrt in den Boden
@@ -828,11 +876,17 @@ function hazards() {
   if (!game.done && p.x >= L.finish.x) finish();
 }
 const tntY = b => b.y + (b.kind === "X" ? 0 : Math.sin(clock + b.seed) * 2.5);
+// Abstand vom Fass zur Koerper-Kapsel (Kopf bis Fuss, gedreht wie die Figur; Nicolas: TNT zu schwer)
+function tntDist(b) {
+  const p = P, d = p.state === "swim" && p.sd ? p.sd : [0, -1], cx = p.x, cy = p.y - p.h / 2, half = p.h > 40 || p.state === "swim" ? 22 : 8, by = tntY(b);
+  const ex = b.x - cx, ey = by - cy, tt = Math.max(-half, Math.min(half, ex * d[0] + ey * d[1]));
+  return Math.hypot(ex - d[0] * tt, ey - d[1] * tt);
+}
 function explode(b) {
   if (!b.alive) return; b.alive = false; b.fuse = 0; shake = 0.35;
   for (let i = 0; i < 34; i++) { const a = Math.random() * TAU, v = 80 + Math.random() * 320; parts.push({ x: b.x, y: tntY(b), vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, t: 0.4 + Math.random() * 0.4, s: 3 + Math.random() * 4, col: ["#ffd43b", "#ff8a3d", "#ff4b2b", "#555"][i % 4] }); }
   for (const o of lvl.tnt) if (o.alive && !o.fuse && Math.hypot(o.x - b.x, o.y - b.y) < 70) o.fuse = 0.15;        // Kettenreaktion
-  if (Math.hypot(P.x - b.x, P.y - P.h / 2 - tntY(b)) < 36) { float("Bumm!", "#ff6b6b"); die(); }
+  if (P.state !== "dead" && tntDist(b) < 30) { float("Bumm!", "#ff6b6b"); die(); }   // Explosion: Abstand zur Koerper-Kapsel, nicht nur zur Mitte
 }
 function die() {
   const p = P; if (p.state === "dead") return;
@@ -862,7 +916,7 @@ function respawn() {
   if (lvl && lvl.ice) for (const k of lvl.ice.values()) { k.hp = ICE[k.ch].hp; lvl.grid[k.r][k.c] = k.ch; }   // Eis wieder ganz
   if (lvl) { for (const b of lvl.tnt) { b.alive = true; b.fuse = 0; } for (const k of lvl.crates) { k.x = k.x0; k.y = k.y0; k.vy = 0; } }   // TNT und Kisten zurueck        // TNT kommt beim Respawn zurueck
   const s = game.cp || lvl.spawn, p = P;
-  Object.assign(p, { x: s.x, y: s.y, vx: 0, vy: 0, h: STAND, face: 1, ground: false, state: "norm", t: 0, spin: 0, spinning: false, lock: 0, anim: null, jbuf: 0, dbuf: 0, wall: 0, dj: false, exitT: 0, w: PW, hang: null, sd: null });
+  Object.assign(p, { x: s.x, y: s.y, vx: 0, vy: 0, h: STAND, face: 1, ground: false, state: "norm", t: 0, spin: 0, spinning: false, lock: 0, anim: null, jbuf: 0, dbuf: 0, wall: 0, dj: false, exitT: 0, w: PW, hang: null, sd: null, rope: null });
 }
 // Testlevel: zum Checkpoint n springen (Nicolas 2026-12-10, zum Testen). Stand wie nach dem Hinlaufen: Items davor eingesammelt,
 // Ablagen davor benutzt, Tueren/Tore davor offen (Schluessel verbraucht), Hebel umgelegt
@@ -917,7 +971,7 @@ function pause(on) {
       const x1 = i + 1 < lvl.cps.length ? lvl.cps[i + 1].x : lvl.finish.x + T;
       const HINTMECH = [["Laufen", "run"], ["Springen", "jump"], ["Salto", "salto"], ["Abrollen", "roll"], ["Unter Wasser", "wave"], ["Ablage", "drop"], ["Checkpoint", "cpflag"], ["Rutschen", "slide"], ["Stacheln", "spikes"]];
       const MECH = { gap2: "jump", gap3: "jump", gap4: "jump", step: "step", step2: "step", slide: "slide", spikes3: "spikes", spikes5: "spikes", oneway: "plank", trampoline: "tramp", dropzone: "drop", bigjump: "jump", crateclimb: "crate", cratepit: "crate", icelake: "ice", gatelever: "lever", watergate: "lever", uwgate: "lever", tntfield: "tnt", tntpool: "tnt", uwmines: "tnt",
-        wallclimb: "wall", walljump: "wall", walljump2: "wall", highwall: "wall", lake: "wave", tunnelwater: "wave", uwtunnel: "wave", finish: "flag", cavegold: "cave", caveblue: "cave", uwcave: "cave" };
+        wallclimb: "wall", walljump: "ladder", walljump2: "rope", highwall: "wall", lake: "wave", tunnelwater: "wave", uwtunnel: "wave", finish: "flag", cavegold: "cave", caveblue: "cave", uwcave: "cave" };
       const items = [...new Set(lvl.items.filter(it => it.x >= c.x && it.x < x1).map(it => it.kind))];
       const hm = lvl.hints.filter(h => h.x >= c.x - T && h.x < x1).map(h => (HINTMECH.find(([w]) => h.text[0].replace(/^\d+ /, "").startsWith(w)) || [])[1]).filter(Boolean);
       const mech = [...new Set([...hm, ...lvl.segPos.filter(q => q.x0 >= c.x - T && q.x0 < x1 && MECH[q.name]).map(q => MECH[q.name])])];   // Stichwort aus dem Hinweis zuerst
@@ -986,6 +1040,8 @@ function resize() {
 }
 addEventListener("resize", resize);
 
+// Siegesfeiern (Nicolas 2026-12-10): zufaellig eine davon
+const CELES = ["moon", "flip", "split", "dance", "dab", "flex", "guitar", "jacks", "kneeslide", "bow", "cartwheel", "roll", "jumpfist"];
 let camAnchor = null;
 function updateCam(dt) {
   const tx = P.x + P.face * T * 2 - viewW * 0.45, maxX = lvl.W * T - viewW;
@@ -1052,6 +1108,7 @@ function render(dt, now) {
     for (const col of ["#8e0f17", "#b3121e", "#d4202c", "#6d0b12"]) { ctx.fillStyle = col; ctx.beginPath(); for (const sp of lvl.splats) if (sp.col === col) { ctx.moveTo(sp.x + sp.r, sp.y); ctx.arc(sp.x, sp.y, sp.r, 0, TAU); } ctx.fill(); }
     ctx.globalAlpha = 1; }
   drawObjects(th, now);
+  drawRope();
   drawPlayer(th, dt, now);
   drawGibs();
   drawWater(th, now);
@@ -1164,6 +1221,13 @@ function drawTiles(th) {
       ctx.fillStyle = "#8b93a5"; ctx.fillRect(x + 2, y + 28, T - 4, 4);
       ctx.fillStyle = "#d9dee8"; ctx.strokeStyle = "#4a5163"; ctx.lineWidth = 1;
       for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(x + 4 + i * 8, y + 29); ctx.lineTo(x + 8 + i * 8, y + 14); ctx.lineTo(x + 12 + i * 8, y + 29); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    } else if (ch === "|") {                                                    // Leiter
+      ctx.fillStyle = "#7a4e29"; ctx.fillRect(x + 5, y, 4, T + 0.6); ctx.fillRect(x + T - 9, y, 4, T + 0.6);
+      ctx.fillStyle = "#a86f3c"; for (const yy of [6, 22]) ctx.fillRect(x + 5, y + yy, T - 10, 4);
+    } else if (ch === "!" && P.rope && P.rope.col === c) {                       // Seil, an dem man haengt: wird schraeg gezeichnet (drawRope)
+    } else if (ch === "!") {                                                    // Seil mit Knoten
+      ctx.strokeStyle = "#c8a061"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x + T / 2, y); for (let k = 0; k <= 8; k++) ctx.lineTo(x + T / 2 + Math.sin((y + k * 4) / 5) * 1.5, y + k * 4); ctx.stroke();
+      ctx.fillStyle = "#a07a40"; ctx.beginPath(); ctx.arc(x + T / 2, y + 20, 3.5, 0, TAU); ctx.fill();
     } else if (ch === "-") {
       ctx.fillStyle = "#a86f3c"; ctx.fillRect(x, y, T + 0.6, 7); ctx.fillStyle = "#7a4e29"; ctx.fillRect(x, y + 7, T + 0.6, 2);
       ctx.fillStyle = "rgba(122,78,41,.7)"; ctx.fillRect(x + 4, y + 9, 3, 10); ctx.fillRect(x + T - 7, y + 9, 3, 10);
@@ -1177,6 +1241,11 @@ function drawTiles(th) {
       ctx.strokeStyle = "#1d1a22"; ctx.lineWidth = 1.2; ctx.strokeRect(x - 1, y - 11 + sq, T + 1.6, 4.5);
     }
   }
+}
+function drawRope() {
+  const R = P.rope; if (!R) return; const ex = R.ax + Math.sin(R.ang) * R.max, ey = R.ay + Math.cos(R.ang) * R.max;
+  ctx.strokeStyle = "#c8a061"; ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(R.ax, R.ay); ctx.lineTo(ex, ey); ctx.stroke();
+  ctx.fillStyle = "#a07a40"; for (let k = 20; k < R.max; k += 32) { ctx.beginPath(); ctx.arc(R.ax + Math.sin(R.ang) * k, R.ay + Math.cos(R.ang) * k, 3.5, 0, TAU); ctx.fill(); }
 }
 function drawGibs() {
   const O = "#1d1a22";
@@ -1224,6 +1293,8 @@ function mechPic(g, kind) {   // kleine Mechanik-Bilder fuer die Checkpoint-Knoe
   if (kind === "salto") { g.strokeStyle = "#2f8fd8"; g.lineWidth = 4; g.beginPath(); g.arc(24, 24, 14, -2.6, 2.2); g.stroke(); g.fillStyle = "#2f8fd8"; g.beginPath(); g.moveTo(14, 37); g.lineTo(6, 32); g.lineTo(16, 28); g.fill(); }
   if (kind === "roll") { g.strokeStyle = "#2f8fd8"; g.lineWidth = 4; g.beginPath(); g.arc(24, 28, 10, 0, 5); g.stroke(); g.fillStyle = "#8d5b44"; g.fillRect(4, 40, 40, 6); }
   if (kind === "drop") { g.fillStyle = "#7a4e29"; g.fillRect(22, 20, 4, 24); g.fillStyle = "#c9a04f"; g.fillRect(6, 8, 36, 14); g.strokeRect(6, 8, 36, 14); g.fillStyle = O; g.font = "900 8px sans-serif"; g.textAlign = "center"; g.fillText("ABLAGE", 24, 18); }
+  if (kind === "ladder" || kind === "rope") { if (kind === "ladder") { g.strokeStyle = "#7a4e29"; g.lineWidth = 4; g.beginPath(); g.moveTo(16, 4); g.lineTo(16, 44); g.moveTo(32, 4); g.lineTo(32, 44); for (let y = 10; y < 44; y += 8) { g.moveTo(16, y); g.lineTo(32, y); } g.stroke(); }
+    else { g.fillStyle = "#a86f3c"; g.fillRect(4, 6, 40, 7); g.strokeRect(4, 6, 40, 7); g.strokeStyle = "#c8a061"; g.lineWidth = 4; g.beginPath(); g.moveTo(24, 13); for (let y = 13; y <= 44; y += 4) g.lineTo(24 + Math.sin(y) * 2, y); g.stroke(); } }
   if (kind === "cpflag") { g.fillStyle = "#9aa3b5"; g.fillRect(14, 6, 4, 36); g.fillStyle = "#4cd964"; g.beginPath(); g.moveTo(18, 6); g.lineTo(40, 14); g.lineTo(18, 22); g.closePath(); g.fill(); g.stroke(); }
   if (kind === "cave") { g.fillStyle = "#3b2a22"; g.beginPath(); g.arc(24, 34, 16, Math.PI, 0); g.fill(); g.stroke(); g.fillStyle = "#0c0806"; g.beginPath(); g.arc(24, 34, 9, Math.PI, 0); g.fill(); g.fillRect(6, 34, 36, 4); }
 }
@@ -1425,6 +1496,7 @@ const POSES = {
 };
 function targetPose(now) {
   const p = P, sp = Math.min(1, Math.abs(p.vx) / RUN);
+  if (p.state === "ladder") { const a = Math.sin(p.climbPh || 0); return mk(-0.05, 21, 0.6 + 0.45 * a, 1.1 + 0.4 * a, 0.6 - 0.45 * a, 1.1 - 0.4 * a, 2.6 + 0.35 * a, 0.4, 2.6 - 0.35 * a, 0.4); }   // klettern
   if (p.state === "hang") return { ...POSES.hang, tf: 0.3 + Math.sin(now * 2) * 0.08, tb: -0.1 - Math.sin(now * 2) * 0.08 };
   if (p.state === "climb") return p.anim && p.anim.t / p.anim.dur < 0.45 ? POSES.hang : POSES.pull;
   if (p.state === "vault") return POSES.vault;
@@ -1441,6 +1513,15 @@ function targetPose(now) {
     if (c.kind === "moon") { const s = Math.floor(t / 0.35) % 2, k = (t % 0.35) / 0.35;                  // Moonwalk: ein Bein gestreckt, das andere Ferse hoch
       return s ? mk(-0.05, 21, -0.25 + 0.3 * k, 0.05, 0.15, 1.3, 0.4, 0.6, -0.5, 0.5) : mk(-0.05, 21, 0.15, 1.3, -0.25 + 0.3 * k, 0.05, -0.5, 0.5, 0.4, 0.6); }
     if (c.kind === "flip") return POSES.tuck;
+    if (c.kind === "roll") return c.spin < TAU ? POSES.tuck : POSES.cheer;
+    if (c.kind === "cartwheel") return c.spin < TAU ? mk(0, 21, 0.55, 0, -0.55, 0, 2.9, 0, 2.5, 0) : POSES.cheer;   // Stern
+    if (c.kind === "dab") return mk(0.3, 21, 0.1, 0.05, -0.1, 0.05, 2.3, 0.05, 1.4, 2.5);                  // Dab: Arm schraeg hoch, Kopf in die Armbeuge
+    if (c.kind === "flex") { const k = Math.sin(now * 7) * 0.08; return mk(0, 21 + k * 5, 0.2, 0.1, -0.2, 0.1, 1.55 + k, 1.75, 1.55 - k, 1.75); }   // Muskeln zeigen
+    if (c.kind === "guitar") return mk(-0.15, 20, 0.4, 0.2, -0.4, 0.2, 0.9 + Math.sin(now * 22) * 0.35, 1.3, 1.9, 0.5);   // Luftgitarre
+    if (c.kind === "jacks") { const o = Math.floor(t / 0.25) % 2; return o ? mk(0, 21, 0.45, 0, -0.45, 0, 2.9, 0, 2.9, 0) : mk(0, 21.5, 0.05, 0, -0.05, 0, 0.12, 0, -0.12, 0); }   // Hampelmann
+    if (c.kind === "kneeslide") return mk(-0.15, 12, 0.1, 1.6, -0.1, 1.6, 2.8, 0.25, 2.7, 0.3);            // auf den Knien, Faeuste hoch
+    if (c.kind === "bow") return mk(1.0, 21, 0.05, 0, -0.05, 0, 0.9, 1.9, -0.6, 0.2);                       // Verbeugung
+    if (c.kind === "jumpfist") return p.ground && c.jumped ? POSES.cheer : mk(0.1, 20, 0.9, 1.4, 0.2, 0.8, 3.0, 0.1, 0.5, 1.2);   // Sprung mit Faust
     if (c.kind === "split") return mk(0, 3, 1.55, 0, -1.55, 0, 1.6, 0, -1.6, 0);                     // Spagat, Arme seitlich
     return mk(Math.sin(now * 8) * 0.22, 21 + Math.abs(Math.sin(now * 8)) * 1.5, 0.2 + Math.sin(now * 8) * 0.2, 0.4, -0.2 + Math.sin(now * 8) * 0.2, 0.4,   // Tanz
       Math.sin(now * 8) > 0 ? 2.8 : 1.2, 0.3, Math.sin(now * 8) > 0 ? 1.2 : 2.8, 0.3);
@@ -1476,9 +1557,12 @@ function drawPlayer(th, dt, now) {
     let dA = ((tgt - p.swimA + Math.PI) % TAU + TAU) % TAU - Math.PI; p.swimA += Math.sign(dA) * Math.min(Math.abs(dA), Math.max(Math.abs(dA) * 9, 2) * dt);
     ctx.translate(0, -p.h / 2 / FIG); ctx.rotate(p.swimA); ctx.translate(0, 23);
   } else p.swimA = null;   // Kopf in Schwimmrichtung
+  if (p.rope) { ctx.translate(0, -(p.h - 6) / FIG); ctx.rotate(-p.rope.ang); ctx.translate(0, (p.h - 6) / FIG); }   // am Seil mitschwingen
   const rot = p.spin;
   if (rot) { ctx.translate(0, -20); ctx.rotate(f * rot); ctx.translate(0, 20); }
-  if (game.cele && game.cele.kind === "flip" && game.cele.spin && !game.cele.landed) { ctx.translate(0, -18); ctx.rotate(-f * game.cele.spin); ctx.translate(0, 18); }   // Rueckwaertssalto
+  if (game.cele && game.cele.spin && game.cele.spin < TAU && !game.cele.landed) {   // Rueckwaertssalto, Radschlag, Purzelbaum
+    const c = game.cele, piv = c.kind === "roll" ? 10 : c.kind === "cartwheel" ? 26 : 18, dir = c.kind === "flip" ? -1 : 1;
+    ctx.translate(0, -piv); ctx.rotate(f * dir * c.spin); ctx.translate(0, piv); }
   ctx.scale(f, 1);
   // Sprungschuhe (Nicolas 2026-12-10): Figur steht auf den Federn, am Boden leichtes Wippen; in der Luft Federn ausgestreckt
   const springs = game.items.has("shoes") && p.state !== "swim", lift = springs ? (p.ground ? 7 + Math.sin(now * 7) * 1.1 : 8) : 0;
@@ -1513,7 +1597,7 @@ function drawPlayer(th, dt, now) {
     ctx.restore(); };
   const leg = (L, col) => {                                                  // Hosenbein endet ueber dem Schuh (kein dunkler Rand unter der Sohle)
     const [kn, ft] = L, dx = ft[0] - kn[0], dy = ft[1] - kn[1], l = Math.hypot(dx, dy) || 1, ank = [ft[0] - dx / l * 4, ft[1] - dy / l * 4];
-    stroke([hip, kn, ank], 6, col); shoe([ft[0] + dx / l * 0.4, ft[1] + dy / l * 0.4], SHOE, p.state === "crouch" ? Math.atan2(dy, dx) : -Math.atan2(dx, dy)); };   // Schuh quer zum Schienbein; kriechend gestreckter Fuss (Fussruecken am Boden)
+    stroke([hip, kn, ank], 6, col); shoe([ft[0] + dx / l * 0.4, ft[1] + dy / l * 0.4], SHOE, p.state === "crouch" || (p.state === "swim" && fins) ? Math.atan2(dy, dx) : -Math.atan2(dx, dy)); };   // gestreckter Fuss: kriechend und mit Flossen beim Schwimmen (Flosse zeigt nach hinten)   // Schuh quer zum Schienbein; kriechend gestreckter Fuss (Fussruecken am Boden)
   const arm = (A, sleeve, held) => { stroke([sh, A[0]], 5, sleeve); stroke([A[0], A[1]], 4, SKIN);
     if (held) drawItemIcon(held, A[1][0] + 3, A[1][1] + 1, 0.8);
     ctx.fillStyle = SKIN; ctx.strokeStyle = O; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(A[1][0], A[1][1], 2.8, 0, TAU); ctx.fill(); ctx.stroke(); };
