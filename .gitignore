@@ -2,5 +2,3 @@
 blockbench/lokal/
 
 # Desktop-App (Electron): Abhaengigkeiten und Builds nicht ins Repo
-desktop/node_modules/
-desktop/dist/
