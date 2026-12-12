@@ -1,6 +1,6 @@
 // CACHE und ASSETS erzeugt tools/sw-build.js (Pruefsumme ueber alle Offline-Dateien): nach Aenderungen "node tools/sw-build.js" ausfuehren
 // Grosse Dateien (z.B. GLB-Modelle) nicht vorladen, sie landen beim ersten Abruf im Cache
-const CACHE = "random-f28e9ca0bf";
+const CACHE = "random-468f00c002";
 const THREE = "https://unpkg.com/three@0.160.0/";
 const JSZIP = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
 // Google Fonts der Retro-Game-Hub-Praesentationen (CSS und Schriftdateien werden mitgespeichert)
@@ -51,7 +51,6 @@ const ASSETS = [
   "https://unpkg.com/three@0.160.0/examples/jsm/environments/RoomEnvironment.js",
   "https://unpkg.com/three@0.160.0/examples/jsm/loaders/GLTFLoader.js",
   "https://unpkg.com/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js",
-  "sachen/parkour/",
   "sachen/auto-app/planung.html",
   "sachen/batverse/vorschau.webp",
   "sachen/wayne-berg/",
