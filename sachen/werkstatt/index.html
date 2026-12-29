@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Werkstatt – random</title>
+  <meta name="theme-color" content="#8fc4e8">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <style>
+    :root { color-scheme: light; --text: #1d1d1b; --muted: #5f5e59; --line: #d0cdc3; --panel: rgba(255, 255, 255, .88); --field: #fff; --accent: #d9480f; --on-accent: #fff; }
+    @media (prefers-color-scheme: dark) {
+      :root { color-scheme: dark; --text: #ecebe6; --muted: #9b9a94; --line: #2a2d35; --panel: rgba(16, 18, 24, .82); --field: #11141a; --accent: #ff8a4c; --on-accent: #1a0f08; }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #8fc4e8; color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+    canvas { display: block; touch-action: none; }
+    [hidden] { display: none !important; }
+    button { font: inherit; color: var(--text); cursor: pointer; touch-action: manipulation; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* Tafel links: Auswahl, Ansicht, Masse */
+    #ui, #speed, #maus, #toast, #farben, #touch button { background: var(--panel); border: 1px solid var(--line); backdrop-filter: blur(8px); }
+    #ui { position: fixed; left: 12px; top: calc(env(safe-area-inset-top, 0px) + 12px); width: 320px; max-width: calc(100% - 24px); max-height: calc(100% - 70px); overflow: auto; border-radius: 12px; padding: 12px 14px; z-index: 5; }
+    #ui a { color: var(--muted); text-decoration: none; font-size: 12px; }
+    #ui a:hover { color: var(--text); }
+    #ui h1 { font-size: 16px; margin: 6px 0 2px; }
+    #wahl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 10px; align-items: center; margin-top: 10px; }
+    #wahl label { font-size: 13px; font-weight: 700; color: var(--muted); }
+    #fassung { display: contents; }
+    select { width: 100%; font: inherit; text-overflow: ellipsis; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+    select.leer { color: var(--muted); }
+    .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .row button, .note button { font-size: 13px; font-weight: 700; background: transparent; border: 2px solid var(--line); border-radius: 999px; padding: 4px 10px; }
+    .row button { flex: 1 1 auto; }
+    .row button:hover, .note button:hover { border-color: var(--accent); }
+    .row button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    #info { margin-top: 10px; font-size: 13px; }
+    #info table { width: 100%; border-collapse: collapse; }
+    #info td { padding: 2px 0; border-bottom: 1px solid var(--line); }
+    #info td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+    .note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+    #keys { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+    #keys summary { cursor: pointer; font-weight: 700; color: var(--text); }
+    #keys p { margin: 8px 0 0; }
+    #keys b { color: var(--text); }
+
+    /* Anzeigen im Bild */
+    #speed, #maus, #toast { position: fixed; left: 50%; transform: translateX(-50%); z-index: 5; }
+    #speed, #maus { border-radius: 999px; padding: 4px 14px; }
+    #speed { bottom: calc(env(safe-area-inset-bottom, 0px) + 46px); font-weight: 800; font-variant-numeric: tabular-nums; }
+    #maus { top: 14px; font-size: 13px; pointer-events: none; }
+    #toast { top: 52px; border-radius: 10px; padding: 6px 14px; font-size: 13px; width: max-content; max-width: calc(100% - 32px); text-align: center; pointer-events: none; z-index: 6; }
+    #touch { position: fixed; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 46px); display: none; grid-template-columns: repeat(3, 56px); gap: 6px; z-index: 5; }
+    body.touch.drive #touch, body.touch.geist #touch { display: grid; }
+    #touch button { height: 56px; border-radius: 12px; font: 800 18px system-ui; touch-action: none; user-select: none; -webkit-user-select: none; }
+    #touch .hoch { font-size: 22px; }
+
+    /* Zeichnen */
+    #zeichnung { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; cursor: crosshair; }
+    body.zeichnen #zeichnung { pointer-events: auto; }
+    #farben { display: none; position: fixed; right: 16px; top: 50%; transform: translateY(-50%); flex-direction: column; gap: 10px; padding: 10px; border-radius: 14px; z-index: 6; }
+    body.zeichnen #farben { display: flex; }
+    #farben button { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid var(--line); }
+    #farben button[aria-pressed="true"] { border-color: var(--text); transform: scale(1.15); }
+
+    footer { position: fixed; left: 0; bottom: 0; padding: 4px 14px calc(env(safe-area-inset-bottom, 0px) + 5px); font-size: 12px; background: var(--panel); border-radius: 0 10px 0 0; z-index: 4; }
+    footer a { color: var(--accent); }
+    /* Handy: Tafel oben ueber die ganze Breite, die Bildmitte rutscht darunter (groesse() in werkstatt.js). Beim Fahren und im Geist ohne Masse, dafuer mehr Bild */
+    @media (max-width: 680px) {
+      #ui { right: 12px; width: auto; max-height: 46%; }
+      body.drive #info table, body.drive #keys, body.geist #info table, body.geist #keys { display: none; }
+      #speed { left: 12px; transform: none; }
+      #maus, #toast { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 178px); }
+    }
+  </style>
+</head>
+<body>
+  <main id="ui">
+    <a href="../../">← random</a>
+    <h1>Werkstatt</h1>
+    <!-- Die Listen (Fahrzeuge, ...) setzt werkstatt.js davor, aus liste.js -->
+    <div id="wahl"><div id="fassung" hidden><label for="ver">Version</label><select id="ver"></select></div></div>
+    <div class="row" role="group" aria-label="Ansicht">
+      <button type="button" id="m-orbit" aria-pressed="true">1 Ansehen</button>
+      <button type="button" id="m-drive" aria-pressed="false">2 Fahren</button>
+      <button type="button" id="m-spin" aria-pressed="false">3 Drehteller</button>
+      <button type="button" id="m-geist" aria-pressed="false">4 Geist</button>
+      <button type="button" id="m-zeichnen" aria-pressed="false" title="Farbig einzeichnen (Z), nochmal klicken löscht">Zeichnen</button>
+    </div>
+    <div id="info"></div>
+    <details id="keys">
+      <summary>Bedienung</summary>
+      <p>Immer genau ein Objekt auf einer flachen Platte (ein Feld = 1 m). Beim Fahren kommen Platten dazu.</p>
+      <p><b>Tasten 1-4:</b> Ansehen, Fahren, Drehteller, Geist (auch G oder 5). <b>Z</b> Zeichnen, <b>M</b> Ton an/aus, <b>O</b> Licht an/aus, wenn das Objekt eines hat.</p>
+      <p><b>Ansehen:</b> ziehen = drehen, Mausrad = Zoom, rechts ziehen = verschieben, Rechtsklick (Handy: lang drücken) = Koordinaten kopieren.</p>
+      <p><b>Fahren (auch F):</b> W/S Gas/Bremse, A/D lenken, Leertaste Sprung (ab 50 km/h, wenn das Fahrzeug einen hat) oder Handbremse, Q Drift, V Fahrersicht, R zurück zum Start, F beenden. Linksklick fängt die Maus (Blick drehen), nochmal Linksklick oder Esc gibt sie frei.</p>
+      <p><b>Geist:</b> Linksklick fängt die Maus, WASD fliegen, Leertaste hoch, C runter, Shift schneller, Esc zurück.</p>
+    </details>
+  </main>
+  <div id="speed" hidden>0 km/h</div>
+  <div id="maus" hidden>Linksklick: Maus einfangen</div>
+  <div id="toast" role="status" hidden></div>
+  <div id="touch" aria-label="Steuerung">
+    <span></span><button type="button" data-k="KeyW" aria-label="Vor">▲</button><button type="button" data-k="Space" aria-label="Sprung, Handbremse, hoch" class="hoch">⇧</button>
+    <button type="button" data-k="KeyA" aria-label="Links">◀</button><button type="button" data-k="KeyS" aria-label="Zurück">▼</button><button type="button" data-k="KeyD" aria-label="Rechts">▶</button>
+  </div>
+  <canvas id="zeichnung"></canvas>
+  <div id="farben" role="group" aria-label="Stiftfarbe"></div>
+  <footer>Erstellt von <a href="https://n-brand.github.io/portfolio/" target="_blank" rel="noopener noreferrer">Nicolas Brand</a></footer>
+
+  <script>
+    // PWA: gemeinsamer Service Worker im Projekt-Root
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("../../sw.js").catch(() => {});
+  </script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+    import { installOrbitPick } from "../../shared/orbit-pick.js";
+    Object.assign(window, { THREE, OrbitControls, mergeGeometries, installOrbitPick });
+
+    // Dateien holen: jede nur einmal, alle gleichzeitig, ausgefuehrt in ihrer Reihenfolge. "no-cache" = der Browser fragt nach, ob es eine neuere gibt.
+    // Ein abgewiesener Abruf (einfacher lokaler Server, wackliges Netz) bekommt drei weitere Versuche
+    async function lesen(datei) {
+      for (let n = 1; ; n++) {
+        try {
+          const r = await fetch(datei, { cache: "no-cache" });
+          if (!r.ok) throw new Error(datei + ": " + r.status);
+          return await r.text();
+        } catch (e) { if (n > 3) throw e; await new Promise(r => setTimeout(r, 300 * n)); }
+      }
+    }
+    function ausfuehren(datei, text) {
+      const s = document.createElement("script");
+      s.textContent = text + "\n//# sourceURL=" + new URL(datei, location.href).href;
+      document.body.appendChild(s);
+    }
+    const geholt = new Map(); let davor = Promise.resolve();
+    window.holen = dateien => Promise.all(dateien.map(d => {
+      if (!geholt.has(d)) {
+        const text = lesen(d), dran = davor.catch(() => {}).then(() => text).then(t => ausfuehren(d, t));
+        text.catch(() => {}); dran.catch(() => geholt.delete(d));
+        geholt.set(d, davor = dran);
+      }
+      return geholt.get(d);
+    }));
+    try {
+      await holen(["kern/basis.js", "kern/bausatz.js", "kern/motorton.js", "kern/fahren.js", "boden.js", "liste.js", "werkstatt.js", "geist.js", "zeichnen.js"]);
+    } catch (e) { document.getElementById("info").textContent = "Die Werkstatt lässt sich nicht laden: " + e.message; }
+  </script>
+</body>
+</html>

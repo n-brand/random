@@ -1,6 +1,6 @@
 // CACHE und ASSETS erzeugt tools/sw-build.js (Pruefsumme ueber alle Offline-Dateien): nach Aenderungen "node tools/sw-build.js" ausfuehren
 // Grosse Dateien (z.B. GLB-Modelle) nicht vorladen, sie landen beim ersten Abruf im Cache
-const CACHE = "random-5fd0f0ee17";
+const CACHE = "random-a78f8c5ac4";
 const THREE = "https://unpkg.com/three@0.160.0/";
 const JSZIP = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
 // Google Fonts der Retro-Game-Hub-Praesentationen (CSS und Schriftdateien werden mitgespeichert)
@@ -21,6 +21,9 @@ const ASSETS_EXTRA = [
   "blockbench/cowboyhut/cowboy_hat.png",
   "blockbench/cowboyhut/skin.png",
   "pruefung/ui-design/inhalt.js",
+  // Werkstatt 3D: Kern, Bausatz und Fahrzeuge (sachen/werkstatt/liste.js)
+  ...["liste.js", "werkstatt.js", "boden.js", "geist.js", "zeichnen.js", "kern/basis.js", "kern/bausatz.js", "kern/fahren.js", "kern/motorton.js", "kern/karosserie.js", "kern/autoteile.js",
+    "fahrzeuge/gemini.js", "fahrzeuge/gemini2.js", "fahrzeuge/chatgpt.js", "fahrzeuge/chatgpt2.js", "fahrzeuge/deepseek.js", "fahrzeuge/deepseek2.js"].map(f => "sachen/werkstatt/" + f),
   JSZIP,
   "blockbench/halloween/halloween-pack.zip",
   "blockbench/halloween/pack.png",
@@ -43,6 +46,23 @@ const ASSETS = [
   "blockbench/cowboyhut/cowboy_hat.png",
   "blockbench/cowboyhut/skin.png",
   "pruefung/ui-design/inhalt.js",
+  "sachen/werkstatt/liste.js",
+  "sachen/werkstatt/werkstatt.js",
+  "sachen/werkstatt/boden.js",
+  "sachen/werkstatt/geist.js",
+  "sachen/werkstatt/zeichnen.js",
+  "sachen/werkstatt/kern/basis.js",
+  "sachen/werkstatt/kern/bausatz.js",
+  "sachen/werkstatt/kern/fahren.js",
+  "sachen/werkstatt/kern/motorton.js",
+  "sachen/werkstatt/kern/karosserie.js",
+  "sachen/werkstatt/kern/autoteile.js",
+  "sachen/werkstatt/fahrzeuge/gemini.js",
+  "sachen/werkstatt/fahrzeuge/gemini2.js",
+  "sachen/werkstatt/fahrzeuge/chatgpt.js",
+  "sachen/werkstatt/fahrzeuge/chatgpt2.js",
+  "sachen/werkstatt/fahrzeuge/deepseek.js",
+  "sachen/werkstatt/fahrzeuge/deepseek2.js",
   "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js",
   "blockbench/halloween/halloween-pack.zip",
   "blockbench/halloween/pack.png",
@@ -51,6 +71,8 @@ const ASSETS = [
   "https://unpkg.com/three@0.160.0/examples/jsm/environments/RoomEnvironment.js",
   "https://unpkg.com/three@0.160.0/examples/jsm/loaders/GLTFLoader.js",
   "https://unpkg.com/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js",
+  "sachen/werkstatt/",
+  "sachen/werkstatt/vorschau.webp",
   "sachen/auto-app/planung.html",
   "sachen/wayne-berg/",
   "sachen/camper/",

@@ -16,6 +16,7 @@ Dann [http://localhost:8080](http://localhost:8080) oeffnen. Der Service Worker 
 
 - `index.html` – Startseite mit den Listen `ENTRIES` (Sachen und Tests), `PRUEFUNG` und `BLOCKBENCH`
 - `sachen/<name>/` – Sachen und Tests (beide liegen hier; ob ein Eintrag als "Test" erscheint, bestimmt `type` in `ENTRIES`)
+- `sachen/werkstatt/` – Werkstatt 3D: einzelne 3D-Modelle ansehen und fahren; neue Fahrzeuge stehen in `liste.js` (Anleitung in `CLAUDE.md`)
 - `pruefung/<name>/` – Pruefungsvorbereitungen (`index.html` plus `inhalt.js`)
 - `blockbench/<name>/` – Minecraft-Modelle und Resource Packs
 - `shared/` – gemeinsame Skripte (z. B. `orbit-pick.js`)
