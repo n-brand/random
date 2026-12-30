@@ -1,6 +1,6 @@
 // CACHE und ASSETS erzeugt tools/sw-build.js (Pruefsumme ueber alle Offline-Dateien): nach Aenderungen "node tools/sw-build.js" ausfuehren
 // Grosse Dateien (z.B. GLB-Modelle) nicht vorladen, sie landen beim ersten Abruf im Cache
-const CACHE = "random-a78f8c5ac4";
+const CACHE = "random-9f51144948";
 const THREE = "https://unpkg.com/three@0.160.0/";
 const JSZIP = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
 // Google Fonts der Retro-Game-Hub-Praesentationen (CSS und Schriftdateien werden mitgespeichert)
@@ -23,6 +23,7 @@ const ASSETS_EXTRA = [
   "pruefung/ui-design/inhalt.js",
   // Werkstatt 3D: Kern, Bausatz und Fahrzeuge (sachen/werkstatt/liste.js)
   ...["liste.js", "werkstatt.js", "boden.js", "geist.js", "zeichnen.js", "kern/basis.js", "kern/bausatz.js", "kern/fahren.js", "kern/motorton.js", "kern/karosserie.js", "kern/autoteile.js",
+    "kern/oberflaechen.js", "kern/formteile.js", "kern/blech.js", "kern/blaulicht.js", "kern/kasten.js", "kern/bootsbau.js", "kern/flamme.js",
     "fahrzeuge/gemini.js", "fahrzeuge/gemini2.js", "fahrzeuge/chatgpt.js", "fahrzeuge/chatgpt2.js", "fahrzeuge/deepseek.js", "fahrzeuge/deepseek2.js"].map(f => "sachen/werkstatt/" + f),
   JSZIP,
   "blockbench/halloween/halloween-pack.zip",
@@ -57,6 +58,13 @@ const ASSETS = [
   "sachen/werkstatt/kern/motorton.js",
   "sachen/werkstatt/kern/karosserie.js",
   "sachen/werkstatt/kern/autoteile.js",
+  "sachen/werkstatt/kern/oberflaechen.js",
+  "sachen/werkstatt/kern/formteile.js",
+  "sachen/werkstatt/kern/blech.js",
+  "sachen/werkstatt/kern/blaulicht.js",
+  "sachen/werkstatt/kern/kasten.js",
+  "sachen/werkstatt/kern/bootsbau.js",
+  "sachen/werkstatt/kern/flamme.js",
   "sachen/werkstatt/fahrzeuge/gemini.js",
   "sachen/werkstatt/fahrzeuge/gemini2.js",
   "sachen/werkstatt/fahrzeuge/chatgpt.js",
@@ -93,6 +101,9 @@ const ASSETS = [
 // </auto>
 // Gross, darum erst nach der Aktivierung im Hintergrund laden
 const LAZY = ["ironman", "spiderman", "spiderman-variant", "hulk", "batman", "superman"].map(id => `sachen/helden/models/${id}.glb`)
+  // Fahrzeuge aus dem Batverse (Werkstatt 3D), zusammen rund 1,2 MB
+  .concat(["rotmilan", "axolotl", "rocket3", "honda-v4", "rabe", "hornisse", "nashorn", "steinbock", "guerteltier", "limousine", "polizeivan", "polizeivan2", "polizeivan3", "abschlepper", "abschlepper2", "abschlepper3",
+    "schnellboot", "schnellboot2", "boot", "boot2", "uboot", "uboot2", "yacht"].map(f => `sachen/werkstatt/fahrzeuge/${f}.js`))
   // Retro-Game-Hub-Praesentationen (je ca. 1 MB, alles eingebettet)
   .concat(["sachen/retro-hub/", "sachen/retro-hub-titel/"]);
 

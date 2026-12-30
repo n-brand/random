@@ -57,11 +57,21 @@ const mbNull = (fn, a, b, k = 20) => {
 const mbLin = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n);
 
 // ---------- Spiegelung ----------
-// Kleine gemalte Umgebung (Himmel, Wolken, Waldrand, Kies) fuer Lack, Chrom und Glas: ohne sie wirkt Metall stumpf. Einmal gebaut, dann fuer alle
-let MB_ENV = null;
-function mbUmgebung() {
-  if (MB_ENV) return MB_ENV; const W = 512, H = 256, r = rng(77);
-  const t = canvasTex(W, H, g => {
+// Kleine gemalte Umgebung fuer Lack, Chrom und Glas: ohne sie wirkt Metall stumpf. "aussen" = Himmel, Wolken, Waldrand, Kies; "studio" = neutrales Licht von oben mit hellen Flaechen,
+// faerbt Metall nicht blau. Je Art einmal gebaut, dann fuer alle
+const MB_ENV = {};
+function mbUmgebung(art = "aussen") {
+  if (MB_ENV[art]) return MB_ENV[art]; const W = 512, H = 256, r = rng(77);
+  const studio = g => {
+    const v = g.createLinearGradient(0, 0, 0, H);
+    for (const [k, farbe] of [[0, "#d9d8d4"], [0.3, "#9a9b9c"], [0.5, "#5d5f61"], [0.56, "#4a4947"], [1, "#262524"]]) v.addColorStop(k, farbe);
+    g.fillStyle = v; g.fillRect(0, 0, W, H); g.filter = "blur(4px)";
+    for (const [x, y, w, h, a] of [[40, 34, 96, 46, 1], [196, 26, 60, 60, 0.95], [318, 38, 110, 40, 1], [462, 30, 40, 64, 0.9], [120, 96, 36, 22, 0.7], [270, 100, 44, 16, 0.6], [410, 98, 30, 22, 0.7]]) {
+      g.fillStyle = `rgba(255,253,248,${a})`; g.fillRect(x, y, w, h);
+    }
+    g.filter = "none";
+  };
+  const t = canvasTex(W, H, art === "studio" ? studio : g => {
     let v = g.createLinearGradient(0, 0, 0, H / 2); v.addColorStop(0, "#2f67a8"); v.addColorStop(0.5, "#79b0df");
     v.addColorStop(0.86, "#d9e9f6"); v.addColorStop(1, "#fbf6ea"); g.fillStyle = v; g.fillRect(0, 0, W, H / 2 + 1);
     g.filter = "blur(5px)";
@@ -77,10 +87,11 @@ function mbUmgebung() {
     g.lineTo(W, H / 2 + 3); g.fill(); g.filter = "none";
   });
   t.mapping = THREE.EquirectangularReflectionMapping; const pm = new THREE.PMREMGenerator(renderer);
-  MB_ENV = pm.fromEquirectangular(t).texture; pm.dispose(); t.dispose(); return MB_ENV;
+  MB_ENV[art] = pm.fromEquirectangular(t).texture; pm.dispose(); t.dispose(); return MB_ENV[art];
 }
 
 // ---------- Grundkoerper ----------
+const mbY = new THREE.Vector3(0, 1, 0);
 // Normalen ohne Laenge (duenne Lippen, an denen sich Ober- und Unterseite aufheben) werden zu weissen Flecken: dort gilt die Richtung der Flaeche.
 // Mit Index bekommen die betroffenen Ecken eigene Punkte, die andere Seite behaelt ihre
 function mbNormalenHeil(o) {
@@ -497,3 +508,9 @@ function kb2Reifen() {
   });
   KB2_REIFEN = M(0x18181a, { roughness: 0.92, map: t, bumpMap: t, bumpScale: 0.8 }); return KB2_REIFEN;
 }
+// Rundkoerper zwischen zwei Punkten: Geometrie mit Achse y ab 0 auf die Strecke p -> q legen
+const kb2Achse = (geo, p, q) => {
+  const d = new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]), o = geo.clone();
+  o.userData = geo.userData;
+  return o.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(mbY, d.normalize())).translate(p[0], p[1], p[2]);
+};

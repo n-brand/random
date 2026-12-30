@@ -2,8 +2,11 @@
 // Koordinaten: x rechts, y hoch, vorne = -z. Profile stehen als [[vorne, hoch], ...].
 "use strict";
 
-// Leuchtet immer gleich hell, egal wie das Licht faellt
-const mat = { glow: new THREE.MeshBasicMaterial({ color: 0xbfe6ff }), glowRed: new THREE.MeshBasicMaterial({ color: 0xff3b30 }) };
+// Haeufige Werkstoffe; glow... leuchtet immer gleich hell, egal wie das Licht faellt
+const mat = {
+  glow: new THREE.MeshBasicMaterial({ color: 0xbfe6ff }), glowRed: new THREE.MeshBasicMaterial({ color: 0xff3b30 }), glowOrange: new THREE.MeshBasicMaterial({ color: 0xffa040 }),
+  dark: M(0x1b1e24, { metalness: 0.3, roughness: 0.5 }), bat: M(0x14161b, { metalness: 0.55, roughness: 0.3 }), glass: M(0x9fd0e6, { transparent: true, opacity: 0.38, roughness: 0.1 })
+};
 // Dunkles, deckendes Fensterglas. In der Fahrersicht blendet scheibenAus es aus, sonst saehe man nur Schwarz
 const Glas = (color, o = {}) => { const m = M(color, o); m.userData.glas = true; return m; };
 function scheibenAus(A, aus) {
@@ -32,7 +35,10 @@ function mergeStatic(g) {
     if (!o.isMesh) continue;
     o.updateMatrix(); g.remove(o);
     if (!teile.has(o.material)) teile.set(o.material, []);
-    teile.get(o.material).push(ohneIndex(o.geometry).applyMatrix4(o.matrix));
+    const geo = ohneIndex(o.geometry).applyMatrix4(o.matrix);
+    for (const k of Object.keys(geo.attributes)) if (!["position", "normal", "uv"].includes(k)) geo.deleteAttribute(k);
+    if (!geo.attributes.uv) geo.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
+    geo.clearGroups(); teile.get(o.material).push(geo);
   }
   for (const [m, L] of teile) g.add(new THREE.Mesh(mergeGeometries(L), m));
 }

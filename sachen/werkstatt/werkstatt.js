@@ -61,11 +61,17 @@ async function bauen(O, gilt) {
 }
 function aufstellen(O, b) {
   const spec = O.spec ? { camD: 8, camH: 1.2, bodyH: 1.3, pts: [0], R: 2.5, wheels: [], ...O.spec() } : null;
-  b.g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+  // Glas wirft keinen Schatten, sonst ist es innen dunkel
+  b.g.traverse(o => { if (o.isMesh) { o.castShadow = ![].concat(o.material).every(m => m.transparent); o.receiveShadow = true; } });
   b.g.updateMatrixWorld(true);
-  const size = new THREE.Box3().setFromObject(b.g).getSize(new THREE.Vector3());
-  AKT = { O, g: b.g, spec, size, wheels: b.wheels || [], ...START, y: 0, v: 0, vy: 0, air: false, steer: 0, stDir: 0, stHold: 0, slip: 0, pitch: 0, gier: 0, fe: null,
-    licht: b.licht || null, lichtAn: true, innen: b.innen || null, extras: {} };
+  const box = new THREE.Box3();                                              // Masse ohne Glas und Lichtscheine
+  b.g.traverseVisible(o => { if (o.isMesh && !(o.material.transparent && !o.material.depthWrite)) box.expandByObject(o); });
+  const size = box.getSize(new THREE.Vector3()), staender = spec && spec.staender || 0;
+  if (staender) staenderAnpassen(b.g, staender);
+  // boden = Hoehe zum Ansehen: Boote haben ihre Wasserlinie auf 0 und stehen hier mit dem Kiel auf der Platte
+  AKT = { O, g: b.g, spec, size, wheels: b.wheels || [], ...START, boden: spec ? 0 : -box.min.y, v: 0, vy: 0, air: false, steer: 0, stDir: 0, stHold: 0, slip: 0, pitch: 0, gier: 0, neig: staender, schub: 0, fe: null,
+    licht: b.licht || null, lichtAn: true, innen: b.innen || null, blink: b.beacon || null, duese: b.jetM || null, flamme: b.flame || null, dreht: b.radar || null, extras: {} };
+  AKT.y = AKT.boden;
   if (!spec) AKT.h = 0;
   for (const n in EXTRAS) if (b[n]) AKT.extras[n] = { f: b[n], an: false, k: 0 };
   scene.add(b.g); setze(AKT); plattenLegen(); schattenWeite(Math.max(5, size.length() * 0.7 + 1.5)); infotafel(AKT);
@@ -102,7 +108,9 @@ const EXTRAS = {
   fluegel: ["Spoiler hochfahren", "Spoiler einfahren", 1.4, 1.2],
   dach: ["Dach aufsetzen", "Dach abnehmen", 2.4, 2.2],
   schirm: ["Dachbildschirm ausklappen", "Dachbildschirm einklappen", 2.6, 2.2],
-  waffe: ["Raketenwerfer ausfahren", "Raketenwerfer einfahren", 2.6, 2.2]
+  waffe: ["Raketenwerfer ausfahren", "Raketenwerfer einfahren", 2.6, 2.2],
+  kran: ["Kranarme ausschwenken", "Kranarme einschwenken", 3, 3, true],
+  gitter: ["Schutzgitter hochklappen", "Schutzgitter herunterklappen", 1.4, 1.2]
 };
 const note = t => `<div class="note">${t}</div>`, knopf = (was, text) => note(`<button type="button" data-was="${was}">${text}</button>`);
 function infotafel({ size, spec: s, licht, innen, extras }) {
@@ -213,7 +221,7 @@ for (const b of document.querySelectorAll("#touch button")) {
   for (const t of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(t, () => tasten.delete(b.dataset.k));
 }
 function zumStart() {
-  const A = AKT; Object.assign(A, START, { v: 0, y: 0, vy: 0, air: false, pitch: 0, steer: 0, slip: 0 }); if (!A.spec) A.h = 0;
+  const A = AKT; Object.assign(A, START, { v: 0, y: A.boden, vy: 0, air: false, pitch: 0, steer: 0, slip: 0, neig: steht() && A.spec?.staender || 0, neigv: 0 }); if (!A.spec) A.h = 0;
   driftWeg(); if (A.fe) federAus(A); setze(A); if (steht()) { innenAus(); kameraAuf(A); }
 }
 
@@ -225,7 +233,7 @@ function loop(t) {
   else if (modus === "drive" && AKT) fahren(dt);
   else { controls.autoRotate = modus === "spin"; controls.update(dt); }      // Drehteller: die Kamera faehrt ums Objekt, so bleibt der Schatten liegen
   if (modus !== "drive" && AKT && AKT.fe) ausfedern(AKT, dt);
-  driftRauch(dt); extraStep(dt);
+  driftRauch(dt); extraStep(dt); if (AKT && AKT.dreht) AKT.dreht.rotation.y += dt * 1.6;
   const hier = modus === "geist" ? camera.position : AKT || START;
   plattenStep(hier.x, hier.z, dt); if (AKT) sonneFolgt(AKT.x, AKT.z);
   renderer.render(scene, camera); requestAnimationFrame(loop);

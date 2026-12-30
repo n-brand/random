@@ -123,9 +123,9 @@
   <script type="module">
     import * as THREE from "three";
     import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-    import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+    import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
     import { installOrbitPick } from "../../shared/orbit-pick.js";
-    Object.assign(window, { THREE, OrbitControls, mergeGeometries, installOrbitPick });
+    Object.assign(window, { THREE, OrbitControls, mergeGeometries, mergeVertices, installOrbitPick });
 
     // Dateien holen: jede nur einmal, alle gleichzeitig, ausgefuehrt in ihrer Reihenfolge. "no-cache" = der Browser fragt nach, ob es eine neuere gibt.
     // Ein abgewiesener Abruf (einfacher lokaler Server, wackliges Netz) bekommt drei weitere Versuche
